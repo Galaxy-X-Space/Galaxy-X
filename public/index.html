@@ -1,0 +1,225 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galaxy X — Global Space Command Center</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <div class="logo-ring"></div>
+      <div>
+        <span class="eyebrow">GLOBAL SPACE COMMAND CENTER</span>
+        <h1>Galaxy X</h1>
+      </div>
+    </div>
+    <div class="status-pill"><span class="dot"></span> ALL SYSTEMS ONLINE</div>
+  </header>
+
+  <main class="container">
+    <!-- Agency Filter Bar -->
+    <!-- Live Mission Stats & UTC Clock -->
+<section class="stats-strip">
+  <div class="mini-stat">
+    <span class="mini-label">MISSION CLOCK (UTC)</span>
+    <span class="mini-value" id="utcClock">--:--:-- UTC</span>
+  </div>
+  <div class="mini-stat">
+    <span class="mini-label">TRACKED LAUNCHES</span>
+    <span class="mini-value" id="totalLaunches">--</span>
+  </div>
+  <div class="mini-stat">
+    <span class="mini-label">ACTIVE AGENCIES</span>
+    <span class="mini-value" id="totalAgencies">--</span>
+  </div>
+</section>
+    <section class="filter-bar">
+      <span class="filter-label">Filter Missions:</span>
+      <div class="filter-buttons" id="filterButtons">
+        <button class="filter-btn active" data-agency="All">All</button>
+        <button class="filter-btn" data-agency="NASA">NASA</button>
+        <button class="filter-btn" data-agency="ISRO">ISRO</button>
+        <button class="filter-btn" data-agency="SpaceX">SpaceX</button>
+        <button class="filter-btn" data-agency="ESA">ESA</button>
+        <button class="filter-btn" data-agency="JAXA">JAXA</button>
+        <button class="filter-btn" data-agency="CNSA">CNSA</button>
+      </div>
+    </section>
+
+    <!-- Row 1: NASA Photo & Live ISS Tracker -->
+    <!-- Mission Image Gallery: Deep Space & Mars -->
+<section class="card full-width gallery-section">
+  <div class="card-header">
+    <h2>Mission Image Gallery: Deep Space & Mars</h2>
+    <div class="gallery-filters" id="galleryFilters">
+      <button class="gal-btn active" data-type="all">All Photos</button>
+      <button class="gal-btn" data-type="jwst">James Webb</button>
+      <button class="gal-btn" data-type="hubble">Hubble</button>
+      <button class="gal-btn" data-type="mars">Mars Rovers</button>
+    </div>
+  </div>
+  <div class="gallery-grid" id="galleryGrid">
+    <p class="loading-text">Loading deep space imagery...</p>
+  </div>
+</section>
+    <section class="grid-two">
+      <div class="card">
+        <div class="card-header">
+          <h2>Today's NASA Space Photo</h2>
+          <span class="badge" id="apodSource">LOADING</span>
+        </div>
+        <div class="apod-media" id="apodMedia"></div>
+        <div class="apod-body">
+          <span class="meta" id="apodDate"></span>
+          <h3 id="apodTitle">Loading space imagery...</h3>
+          <p id="apodDesc"></p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Live ISS Orbital Tracker</h2>
+          <span class="badge live-badge" id="issSource">LIVE</span>
+        </div>
+        <div class="iss-grid">
+          <div class="stat-box">
+            <span class="stat-label">LATITUDE</span>
+            <span class="stat-value" id="issLat">--</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">LONGITUDE</span>
+            <span class="stat-value" id="issLon">--</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">ALTITUDE (KM)</span>
+            <span class="stat-value" id="issAlt">--</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">SPEED (KM/H)</span>
+            <span class="stat-value" id="issVel">--</span>
+          </div>
+        </div>
+        <p class="iss-note">Real-time position of the International Space Station, updated automatically every 5 seconds.</p>
+
+        <div class="video-section">
+  <h3>Live Space Video Feeds</h3>
+  <div class="stream-links">
+    <a href="https://www.youtube.com/@NASA/live" target="_blank" rel="noopener noreferrer" class="stream-btn">
+      ▶ NASA Live
+    </a>
+    <a href="https://www.youtube.com/@isroofficial5866/live" target="_blank" rel="noopener noreferrer" class="stream-btn">
+      ▶ ISRO Live
+    </a>
+    <a href="https://www.youtube.com/@SpaceX/live" target="_blank" rel="noopener noreferrer" class="stream-btn">
+      ▶ SpaceX Live
+    </a>
+    <a href="https://www.youtube.com/@EuropeanSpaceAgency/live" target="_blank" rel="noopener noreferrer" class="stream-btn">
+      ▶ ESA Live
+    </a>
+    <a href="https://plus.nasa.gov/" target="_blank" rel="noopener noreferrer" class="stream-btn secondary">
+      🌐 NASA+ TV
+    </a>
+  </div>
+</div>
+      </div>
+    </section>
+
+    <!-- Row 2: Global Live Rocket Launch Tracker -->
+    <section class="card full-width">
+      <div class="card-header">
+        <h2>Global Live Rocket Launch Tracker</h2>
+        <span class="badge" id="launchSource">UPCOMING</span>
+      </div>
+      <div class="launch-grid" id="launchGrid">
+        <div class="search-wrap">
+  <input
+    type="text"
+    id="missionSearch"
+    placeholder="Search missions, rockets, or countries (e.g., Falcon, India, Ariane)..."
+  />
+</div>
+        <p>Loading global launch manifest...</p>
+      </div>
+    </section>
+  </main>
+<!-- Mission Detail & Video Popup Modal -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal-content">
+    <button class="modal-close" id="modalClose">&times;</button>
+    <div class="modal-media" id="modalMedia"></div>
+    <div class="modal-body">
+      <div class="modal-badges">
+        <span class="badge" id="modalMission">MISSION</span>
+        <span class="badge live-badge" id="modalDistance">DISTANCE</span>
+      </div>
+      <h2 id="modalTitle">Title</h2>
+      <p class="modal-desc" id="modalDesc">Description</p>
+      <div class="modal-facts">
+        <h4>Key Mission Facts</h4>
+        <ul id="modalFacts"></ul>
+      </div>
+      <div class="modal-actions">
+        <a href="#" target="_blank" rel="noopener noreferrer" class="stream-btn" id="modalVideoBtn">
+          ▶ Watch Related Space Video
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Mission Detail & In-App Video Popup Modal -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal-content">
+    <button class="modal-close" id="modalClose">&times;</button>
+    <div class="modal-media" id="modalMedia"></div>
+    <div class="modal-body">
+      <div class="modal-badges">
+        <span class="badge" id="modalMission">MISSION</span>
+        <span class="badge live-badge" id="modalDistance">DISTANCE</span>
+        <span class="badge" id="modalStatus">ACTIVE</span>
+      </div>
+      <h2 id="modalTitle">Title</h2>
+      <p class="modal-desc" id="modalDesc">Description</p>
+
+      <div class="modal-facts">
+        <h4>Full Mission Dossier</h4>
+        <ul id="modalFacts"></ul>
+      </div>
+
+      <div class="modal-facts" id="modalVideoSection">
+        <h4>In-App Mission Video</h4>
+        <div class="modal-video-box" id="modalVideoBox"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="stream-btn" id="askAiAboutPhotoBtn">✨ Ask Galaxy X AI About This</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Floating Galaxy X AI Assistant Button & Chat Panel -->
+<button class="ai-fab" id="aiToggleBtn" title="Ask Galaxy X AI">✨ AI</button>
+
+<div class="ai-panel" id="aiPanel">
+  <div class="ai-header">
+    <div>
+      <strong>Galaxy X AI</strong>
+      <span class="ai-sub">Live Space Assistant</span>
+    </div>
+    <button class="ai-close" id="aiCloseBtn">&times;</button>
+  </div>
+  <div class="ai-messages" id="aiMessages">
+    <div class="ai-msg bot">
+      Hello! I'm <strong>Galaxy X AI</strong>. Ask me about any photo, rocket launch, ISS live location, James Webb, Hubble, Mars rovers, or space facts!
+    </div>
+  </div>
+  <div class="ai-input-row">
+    <input type="text" id="aiInput" placeholder="Ask about a launch, ISS, or photo..." />
+    <button id="aiSendBtn">Send</button>
+  </div>
+</div>
+  <script src="app.js"></script>
+</body>
+</html>

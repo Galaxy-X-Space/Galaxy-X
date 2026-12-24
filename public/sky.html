@@ -534,4 +534,30 @@
     });
 
     // ---- Animation Loop ----
-    function
+    function animate() {
+      requestAnimationFrame(animate);
+      planets.forEach((p) => {
+        p.angle += p.speed;
+        p.mesh.position.x = Math.cos(p.angle) * p.dist;
+        p.mesh.position.z = Math.sin(p.angle) * p.dist;
+        p.mesh.rotation.y += 0.01;
+      });
+      milkyWay.rotation.y += 0.0002;
+
+      if (targetCamPos) {
+        camera.position.lerp(targetCamPos, 0.05);
+        if (camera.position.distanceTo(targetCamPos) < 2) targetCamPos = null;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>

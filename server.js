@@ -6,6 +6,7 @@ const { rateLimit } = require('express-rate-limit');
 const path = require('path');
 
 const app = express();
+app.use(express.json({ limit: '16kb' }));
 const PORT = process.env.PORT || 3000;
 
 app.use(helmet({
@@ -155,6 +156,62 @@ app.get('/api/jwst', async (req, res) => {
     res.json({ ...data, cached: false });
   } catch (err) {
     res.status(500).json({ error: err.message, body: [] });
+  }
+});
+// Rate-limited AI Q&A route (keeps API key strictly server-side in .env / Render)
+ askHits = new Map();
+app.post('/api/ask', async (req, res) => {
+  const ip = req.ip || req.socket.remoteAddress || 'local';
+  const now = Date.now();
+  if (askHits.size > 500) {
+    for (const [k, times] of askHits) {
+      if (!times.some((t) => now - t < 60000)) askHits.delete(k);
+    }
+  }
+  const recent = (askHits.get(ip) || []).filter((t) => now - t < 60000);
+  if (recent.length >= 12) {
+    return res.status(429).json({ error: 'Slow down a bit—try again in a minute.' });
+  }
+  recent.push(now);
+  askHits.set(ip, recent);
+
+  const objectName = String(req.body?.object || 'Space').slice(0, 80);
+  const objectType = String(req.body?.type || 'Object').slice(0, 80);
+  const question = String(req.body?.question || '').trim().slice(0, 240);
+  if (!question) {
+    return res.status(400).json({ error: 'Please enter a question.' });
+  }
+
+  const key = process.env.GEMINI_API_KEY;
+  const model = process.env.GEMINI_MODEL || '';
+  if (!key || !model) {
+    return res.status(503).json({
+      error: 'Set GEMINI_API_KEY and GEMINI_MODEL in Render Environment Variables to enable live answers.'
+    });
+  }
+
+  try {
+    const prompt = `Answer in 3-4 simple, accurate, kid-friendly sentences. Topic: ${objectName} (${objectType}). Question: ${question}`;
+    const apiRes = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(12000),
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      }
+    );
+    if (!apiRes.ok) {
+      return res.status(502).json({ error: 'AI service returned an error.' });
+    }
+    const data = await apiRes.json();
+    const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    if (!answer) {
+      return res.status(502).json({ error: 'Empty AI response.' });
+    }
+    res.json({ answer });
+  } catch {
+    res.status(504).json({ error: 'AI request timed out.' });
   }
 });
 app.listen(PORT, () => {

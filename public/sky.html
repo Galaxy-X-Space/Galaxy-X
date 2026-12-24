@@ -1895,6 +1895,26 @@
     // =========================================================================
     updateZoneUI();
     const upVec = new THREE.Vector3(0, 1, 0);
+    // ---- Addon Bridge (window.GX) ----
+    window.GX = {
+      THREE, scene, camera, renderer, controls,
+      solarGroup, galaxyGroup, universeGroup,
+      sunMesh, sunCorona, planets, asteroidBelt,
+      mwSpiral, sgrA, sgrHit, cygGrp, cygBH, cygHit, youHit,
+      mwMini, mwHit, lmc, lmcHit, andro, androHit, m33, m33Hit,
+      m51, m51Hit, m104, m104Hit, m87Grp, m87BH, m87Hit,
+      tonGrp, tonBH, tonHit, earthMeshRef,
+      starSpriteTex, sunGlowTex, nebulaGlowTex, spikeTex, jetTex,
+      createBlackHole, createSpiralGalaxy, createNebulaCloud,
+      registerItem, rng, makeTex, makeAccretionTex,
+      clickables, catalog, labelItems, labelsLayer,
+      SOLAR_HOME, GALAXY_HOME, UNIVERSE_HOME,
+      selectObject, setZone, updateZoneUI, renderCatalog,
+      getState: () => ({ activeZone, paused, labelsOn, selectedData, trackedObj }),
+      setPaused: (v) => { paused = v; btnPause.textContent = v ? "▶" : "⏸"; },
+      hooks: [],
+      customRender: null,
+    overridePlanetAngles: false };
 
     function animate() {
       requestAnimationFrame(animate);
@@ -1902,7 +1922,7 @@
       // Solar motion
       planets.forEach((p) => {
         if (!paused) {
-          p.angle += p.speed;
+          if (!window.GX.overridePlanetAngles) p.angle += p.speed;
           p.group.position.set(Math.cos(p.angle) * p.dist, 0, Math.sin(p.angle) * p.dist);
           p.pivots.forEach((pv) => { pv.grp.rotation.y += pv.spd; });
         }
@@ -1989,7 +2009,12 @@
         }
       }
 
-      renderer.render(scene, camera);
+      const _now = performance.now();
+      const _dt = Math.min(0.05, (_now - (window._gxT || _now)) / 1000 || 0.016);
+      window._gxT = _now;
+      window.GX.hooks.forEach((fn) => fn(_dt));
+      if (window.GX.customRender) window.GX.customRender();
+      else renderer.render(scene, camera);
 
       // Update floating 2D labels for active zone only
       if (labelsOn) {
@@ -2017,5 +2042,11 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
   </script>
+  <script type="module" src="/sky-galaxies.js"></script>
+  <script type="module" src="/sky-fx.js"></script>
+  <script type="module" src="/sky-sim.js"></script>
+  <script type="module" src="/sky-audio.js"></script>
+  <script type="module" src="/sky-tour.js"></script>
+  <script type="module" src="/sky-live.js"></script>
 </body>
 </html>

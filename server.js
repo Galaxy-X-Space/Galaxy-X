@@ -127,7 +127,36 @@ app.get('/api/iss', async (req, res) => {
     });
   }
 });
+// 2. James Webb Space Telescope (JWST) API with 30-min Cache
+let jwstCache = { data: null, timestamp: 0 };
+const JWST_CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
 
+app.get('/api/jwst', async (req, res) => {
+  const apiKey = process.env.JWST_API_KEY;
+  if (!apiKey) {
+    return res.json({
+      source: 'Fallback (Add JWST_API_KEY in .env or Render)',
+      body: []
+    });
+  }
+
+  // Return cached data if less than 30 minutes old
+  if (jwstCache.data && Date.now() - jwstCache.timestamp < JWST_CACHE_DURATION) {
+    return res.json({ ...jwstCache.data, cached: true });
+  }
+
+  try {
+    const response = await fetch('https://api.jwstapi.com/program/id/2734?page=1&perPage=10', {
+      headers: { 'X-API-KEY': apiKey }
+    });
+    if (!response.ok) throw new Error('JWST API error: ' + response.status);
+    const data = await response.json();
+    jwstCache = { data, timestamp: Date.now() };
+    res.json({ ...data, cached: false });
+  } catch (err) {
+    res.status(500).json({ error: err.message, body: [] });
+  }
+});
 app.listen(PORT, () => {
   console.log(`Galaxy X Mission Control running at http://localhost:${PORT}`);
 });

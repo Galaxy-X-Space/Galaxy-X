@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galaxy X — Universal Space View</title>
+  <style>
+    :root {
+      --bg: #050b14;
+      --surface: rgba(12, 22, 38, 0.88);
+      --border: rgba(120, 175, 255, 0.25);
+      --text: #eef4ff;
+      --muted: #9eb3d1;
+      --accent: #38bdf8;
+      --accent-text: #04101f;
+      --btn-bg: rgba(255, 255, 255, 0.08);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    html[data-theme="light"] {
+      --bg: #eef4fb;
+      --surface: rgba(255, 255, 255, 0.94);
+      --border: rgba(15, 23, 42, 0.14);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-text: #ffffff;
+      --btn-bg: rgba(15, 23, 42, 0.06);
+      --shadow: 0 14px 32px rgba(15, 23, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: 0.3px;
+    }
+
+    .brand span {
+      color: var(--accent);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--btn-bg);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+    }
+
+    /* Canvas */
+    #skyCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* Hint Badge */
+    .hint {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.86rem;
+      backdrop-filter: blur(10px);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    /* Info Card Modal */
+    .info-card {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      width: min(370px, calc(100vw - 36px));
+      z-index: 30;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      display: none;
+      animation: slideUp 0.2s ease;
+    }
+
+    .info-card.open {
+      display: block;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .card-type {
+      font-size: 0.82rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .close-btn {
+      background: var(--btn-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .meta-box {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--btn-bg);
+      border: 1px solid var(--border);
+    }
+
+    .meta-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .meta-value {
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .fact {
+      font-size: 0.9rem;
+      line-height: 1.45;
+      color: var(--text);
+      margin-bottom: 14px;
+    }
+
+    .ai-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--btn-bg);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .ai-box.open {
+      display: block;
+    }
+
+    .ai-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    @media (max-width: 560px) {
+      .brand-sub { display: none; }
+      .hint { font-size: 0.78rem; padding: 6px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="/index.html" class="btn">← Command Center</a>
+      <div class="brand">Galaxy <span>X</span> <span class="brand-sub">· Universal View</span></div>
+    </div>
+    <div class="controls">
+      <button id="themeToggle" class="btn" type="button" aria-label="Toggle Light or Dark Mode">
+        ☀️ Light Mode
+      </button>
+    </div>
+  </header>
+
+  <canvas id="skyCanvas"></canvas>
+
+  <div class="hint">Tap or click any glowing star or planet to explore</div>
+
+  <aside id="infoCard" class="info-card" aria-live="polite">
+    <div class="card-header">
+      <div>
+        <div id="objName" class="card-title">Sirius</div>
+        <div id="objType" class="card-type">Blue-White Main Sequence Star</div>
+      </div>
+      <button id="closeCard" class="close-btn" type="button" aria-label="Close">×</button>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-box">
+        <div class="meta-label">Distance</div>
+        <div id="objDist" class="meta-value">8.6 light-years</div>
+      </div>
+      <div class="meta-box">
+        <div class="meta-label">Constellation</div>
+        <div id="objConst" class="meta-value">Canis Major</div>
+      </div>
+    </div>
+
+    <p id="objFact" class="fact"></p>
+
+    <button id="askAiBtn" class="btn btn-primary" type="button" style="width: 100%; justify-content: center;">
+      ✨ Ask Galaxy X AI
+    </button>
+
+    <div id="aiBox" class="ai-box">
+      <div class="ai-label">Galaxy X AI Explanation</div>
+      <div id="aiText"></div>
+    </div>
+  </aside>
+
+  <script>
+    // ---- Theme Toggle (Synced with index.html via localStorage) ----
+    const THEME_KEY = "galaxy-x-theme";
+    const themeToggle = document.getElementById("themeToggle");
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem(THEME_KEY, theme);
+      themeToggle.textContent = theme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
+      drawSky();
+    }
+
+    themeToggle.addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme") || "dark";
+      applyTheme(current === "dark" ? "light" : "dark");
+    });
+
+    // ---- Sky Objects Data ----
+    const skyObjects = [
+      {
+        id: "polaris", name: "Polaris", type: "Yellow Supergiant Star",
+        distance: "433 light-years", constellation: "Ursa Minor",
+        rx: 0.50, ry: 0.22, size: 7, color: "#fef08a",
+        fact: "Known as the North Star, Polaris sits almost directly above Earth's North Pole.",
+        ai: "Imagine Earth is a spinning top. Polaris sits almost straight above the top's pin! Because of that, travelers and sailors have used Polaris for thousands of years to find north without a compass."
+      },
+      {
+        id: "sirius", name: "Sirius", type: "Binary Star System",
+        distance: "8.6 light-years", constellation: "Canis Major",
+        rx: 0.24, ry: 0.62, size: 9, color: "#bae6fd",
+        fact: "Sirius is the brightest star in Earth's night sky and is actually two stars orbiting each other.",
+        ai: "Sirius is so bright partly because it is very close to us in space terms (only 8.6 light-years away) and partly because it shines about 25 times brighter than our Sun!"
+      },
+      {
+        id: "betelgeuse", name: "Betelgeuse", type: "Red Supergiant Star",
+        distance: "548 light-years", constellation: "Orion",
+        rx: 0.34, ry: 0.42, size: 10, color: "#fb923c",
+        fact: "Betelgeuse is so huge that if it replaced our Sun, it would swallow Mercury, Venus, Earth, and Mars.",
+        ai: "Betelgeuse is a giant aging star glowing reddish-orange because its surface is cooler than our Sun's. One day it will explode as a bright supernova—scientists think it could happen sometime in the next 100,000 years."
+      },
+      {
+        id: "rigel", name: "Rigel", type: "Blue Supergiant Star",
+        distance: "863 light-years", constellation: "Orion",
+        rx: 0.42, ry: 0.58, size: 8, color: "#93c5fd",
+        fact: "Rigel forms the bright foot of Orion and shines over 100,000 times brighter than the Sun.",
+        ai: "Even though Rigel looks smaller than Betelgeuse in the sky, it is actually much farther away and fiercely hot—over twice as hot as the surface of our Sun!"
+      },
+      {
+        id: "vega", name: "Vega", type: "Blue-White Star",
+        distance: "25 light-years", constellation: "Lyra",
+        rx: 0.72, ry: 0.28, size: 8, color: "#e0f2fe",
+        fact: "Vega spins so fast that it bulges out around its middle like a squashed ball.",
+        ai: "Fun fact: Earth slowly wobbles like a spinning coin over 26,000 years. Around 12,000 years from now, Vega will actually take over from Polaris as our North Star!"
+      },
+      {
+        id: "mars", name: "Mars", type: "Terrestrial Planet",
+        distance: "~140M km (varies)", constellation: "Solar System",
+        rx: 0.63, ry: 0.52, size: 9, color: "#f87171",
+        fact: "Called the Red Planet because iron-rich dust covers its surface, Mars hosts the tallest volcano in our solar system.",
+        ai: "Mars is home to Olympus Mons, a volcano almost three times taller than Mount Everest! Robotic rovers like Perseverance are exploring Mars right now to look for signs of ancient water and life."
+      },
+      {
+        id: "jupiter", name: "Jupiter", type: "Gas Giant Planet",
+        distance: "~628M km (varies)", constellation: "Solar System",
+        rx: 0.79, ry: 0.58, size: 13, color: "#fde68a",
+        fact: "Jupiter is the largest planet in our solar system—more than 1,300 Earths could fit inside it.",
+        ai: "Jupiter has no solid ground to stand on! It's made mostly of swirling gases, and its famous Great Red Spot is a giant storm bigger than Earth that has been raging for hundreds of years."
+      },
+      {
+        id: "saturn", name: "Saturn", type: "Gas Giant with Rings",
+        distance: "~1.2B km (varies)", constellation: "Solar System",
+        rx: 0.16, ry: 0.34, size: 11, color: "#fcd34d",
+        rings: true,
+        fact: "Saturn's famous rings are made of billions of chunks of ice and rock, some tiny and some as big as houses.",
+        ai: "Saturn is so light for its size that if you could build a bathtub big enough to hold the whole planet, Saturn would actually float in water!"
+      }
+    ];
+
+    const constellationLinks = [
+      ["betelgeuse", "rigel"],
+      ["rigel", "sirius"],
+      ["polaris", "vega"],
+      ["mars", "jupiter"]
+    ];
+
+    // ---- Canvas Setup ----
+    const canvas = document.getElementById("skyCanvas");
+    const ctx = canvas.getContext("2d");
+    let bgStars = [];
+    let selectedObj = null;
+
+    function createBgStars() {
+      bgStars = Array.from({ length: 160 }, () => ({
+        rx: Math.random(),
+        ry: Math.random(),
+        r: Math.random() * 1.6 + 0.4,
+        alpha: Math.random() * 0.7 + 0.2
+      }));
+    }
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      drawSky();
+    }
+
+    function getObjPos(obj) {
+      return { x: obj.rx * canvas.width, y: obj.ry * canvas.height };
+    }
+
+    function drawSky() {
+      const isLight = document.documentElement.getAttribute("data-theme") === "light";
+      const w = canvas.width;
+      const h = canvas.height;
+
+      // Sky background gradient
+      const grad = ctx.createRadialGradient(w * 0.5, h * 0.35, 30, w * 0.5, h * 0.5, Math.max(w, h));
+      if (isLight) {
+        grad.addColorStop(0, "#dbeafe");
+        grad.addColorStop(1, "#bfdbfe");
+      } else {
+        grad.addColorStop(0, "#0b1930");
+        grad.addColorStop(1, "#030712");
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Background twinkle stars
+      bgStars.forEach((s) => {
+        ctx.beginPath();
+        ctx.arc(s.rx * w, s.ry * h, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = isLight ? `rgba(15, 23, 42, ${s.alpha * 0.25})` : `rgba(255, 255, 255, ${s.alpha})`;
+        ctx.fill();
+      });
+
+      // Constellation lines
+      ctx.strokeStyle = isLight ? "rgba(2, 132, 199, 0.35)" : "rgba(56, 189, 248, 0.3)";
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 5]);
+      constellationLinks.forEach(([idA, idB]) => {
+        const a = skyObjects.find((o) => o.id === idA);
+        const b = skyObjects.find((o) => o.id === idB);
+        if (!a || !b) return;
+        const pA = getObjPos(a);
+        const pB = getObjPos(b);
+        ctx.beginPath();
+        ctx.moveTo(pA.x, pA.y);
+        ctx.lineTo(pB.x, pB.y);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // Clickable Stars & Planets
+      skyObjects.forEach((obj) => {
+        const { x, y } = getObjPos(obj);
+        const isSelected = selectedObj && selectedObj.id === obj.id;
+
+        // Soft glow
+        const glow = ctx.createRadialGradient(x, y, 2, x, y, obj.size * (isSelected ? 4 : 3));
+        glow.addColorStop(0, obj.color);
+        glow.addColorStop(1, "transparent");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(x, y, obj.size * (isSelected ? 4 : 3), 0, Math.PI * 2);
+        ctx.fill();
+
+        // Saturn rings
+        if (obj.rings) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(-0.35);
+          ctx.strokeStyle = isLight ? "rgba(180, 83, 9, 0.75)" : "rgba(253, 224, 71, 0.85)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, obj.size * 2.1, obj.size * 0.65, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Core body
+        ctx.beginPath();
+        ctx.arc(x, y, obj.size, 0, Math.PI * 2);
+        ctx.fillStyle = obj.color;
+        ctx.fill();
+        if (isSelected) {
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = isLight ? "#0284c7" : "#ffffff";
+          ctx.stroke();
+        }
+
+        // Label
+        ctx.font = "600 13px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = isLight ? "#0f172a" : "#e2e8f0";
+        ctx.fillText(obj.name, x, y + obj.size + 18);
+      });
+    }
+
+    // ---- Interaction ----
+    const infoCard = document.getElementById("infoCard");
+    const objName = document.getElementById("objName");
+    const objType = document.getElementById("objType");
+    const objDist = document.getElementById("objDist");
+    const objConst = document.getElementById("objConst");
+    const objFact = document.getElementById("objFact");
+    const aiBox = document.getElementById("aiBox");
+    const aiText = document.getElementById("aiText");
+    const askAiBtn = document.getElementById("askAiBtn");
+
+    function openCard(obj) {
+      selectedObj = obj;
+      objName.textContent = obj.name;
+      objType.textContent = obj.type;
+      objDist.textContent = obj.distance;
+      objConst.textContent = obj.constellation;
+      objFact.textContent = obj.fact;
+      aiBox.classList.remove("open");
+      aiText.textContent = "";
+      infoCard.classList.add("open");
+      drawSky();
+    }
+
+    document.getElementById("closeCard").addEventListener("click", () => {
+      selectedObj = null;
+      infoCard.classList.remove("open");
+      drawSky();
+    });
+
+    askAiBtn.addEventListener("click", () => {
+      if (!selectedObj) return;
+      aiText.textContent = selectedObj.ai;
+      aiBox.classList.add("open");
+    });
+
+    canvas.addEventListener("click", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+
+      let hit = null;
+      for (const obj of skyObjects) {
+        const { x, y } = getObjPos(obj);
+        const dist = Math.hypot(clickX - x, clickY - y);
+        if (dist <= obj.size + 22) {
+          hit = obj;
+          break;
+        }
+      }
+      if (hit) openCard(hit);
+    });
+
+    window.addEventListener("resize", resize);
+    createBgStars();
+    applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+    resize();
+  </script>
+</body>
+</html>

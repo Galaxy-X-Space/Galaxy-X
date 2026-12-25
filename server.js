@@ -5,16 +5,64 @@ const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 const path = require('path');
 const { getKnowledgeReply, formatKnowledgeContext } = require('./ai-knowledge');
-
+const {
+  apiEnvelope,
+  createTimedCache,
+  fetchJsonWithRetry,
+  parseApodResponse,
+  parseIssResponse,
+  parseLaunchesResponse
+} = require('./api-core');
 const app = express();
 app.use(express.json({ limit: '16kb' }));
 const PORT = process.env.PORT || 3000;
 
-app.use(helmet({
-  contentSecurityPolicy: false,
-  crossOriginEmbedderPolicy: false
-}));
-app.use(cors());
+app.set('trust proxy', 1);
+
+const ALLOWED_ORIGINS = new Set(
+  [
+    'https://galaxy-x-8unm.onrender.com',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    ...(process.env.ALLOWED_ORIGINS || '').split(',')
+  ]
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean)
+);
+
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      reportOnly: true,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://unpkg.com'],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+        connectSrc: ["'self'", 'https://api.wheretheiss.at', 'https://images-api.nasa.gov', 'https://science.nasa.gov', 'https://ll.thespacedevs.com', 'https://lldev.thespacedevs.com'],
+        frameSrc: ["'self'", 'https://www.youtube-nocookie.com', 'https://www.youtube.com'],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null
+      }
+    },
+    crossOriginEmbedderPolicy: false,
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' }
+  })
+);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || ALLOWED_ORIGINS.has(origin.replace(/\/+$/, ''))) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origin not allowed by CORS'));
+    },
+    methods: ['GET', 'POST']
+  })
+);
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -23,110 +71,236 @@ const limiter = rateLimit({
 app.use('/api/', limiter);
 
 app.use(express.static(path.join(__dirname, 'public')));
+app.get('/api/health', (req, res) => {
+  res.json(
+    apiEnvelope({
+      status: 'live',
+      source: 'galaxy-x-server',
+      isLive: true,
+      updatedAt: new Date().toISOString(),
+      data: {
+        uptimeSeconds: Math.round(process.uptime()),
+        aiConfigured: Boolean((process.env.GEMINI_API_KEY || '').trim()),
+        nasaKeyConfigured: Boolean((process.env.NASA_API_KEY || '').trim())
+      }
+    })
+  );
+});
 
-// 1. NASA Astronomy Picture of the Day (APOD)
+ // 1. NASA Astronomy Picture of the Day (APOD)
+const apodCache = createTimedCache(60 * 60 * 1000, 24 * 60 * 60 * 1000);
+
 app.get('/api/apod', async (req, res) => {
-  const apiKey = process.env.NASA_API_KEY || 'DEMO_KEY';
-  try {
-    const response = await fetch(`https://api.nasa.gov/planetary/apod?api_key=${apiKey}`);
-    if (!response.ok) throw new Error('NASA API rate-limited');
-    const data = await response.json();
-    res.json({ ...data, source: 'NASA Live API' });
-  } catch (err) {
-    res.json({
-      title: 'Earthrise (Standby View)',
-      date: '1968-12-24',
-      explanation: 'Apollo 8 astronaut Bill Anders photographed Earth rising over the lunar horizon. Galaxy X is showing this standby image because NASA\'s DEMO_KEY is temporarily rate-limited.',
-      url: 'https://upload.wikimedia.org/wikipedia/commons/a/a8/NASA-Apollo8-Dec24-Earthrise.jpg',
-      media_type: 'image',
-      source: 'Standby'
+  const fresh = apodCache.getFresh();
+  if (fresh) {
+    return res.json({
+      ...fresh.value,
+      ...apiEnvelope({
+        status: 'cached',
+        source: 'science.nasa.gov',
+        isLive: false,
+        updatedAt: fresh.updatedAt,
+        data: fresh.value
+      })
     });
+  }
+
+  try {
+    const raw = await fetchJsonWithRetry(
+      'https://science.nasa.gov/wp-json/wp/v2/apod-basic?page=1&per_page=5',
+      { headers: { Accept: 'application/json', 'User-Agent': 'GalaxyX/1.0' } },
+      { timeoutMs: 12000, retries: 1 }
+    );
+    const parsed = parseApodResponse(raw);
+    if (!parsed) throw new Error('No image entry in APOD response');
+
+    const updatedAt = new Date().toISOString();
+    apodCache.set(parsed, updatedAt);
+    return res.json({
+      ...parsed,
+      ...apiEnvelope({
+        status: 'live',
+        source: 'science.nasa.gov',
+        isLive: true,
+        updatedAt,
+        data: parsed
+      })
+    });
+  } catch (err) {
+    const stale = apodCache.getStale();
+    if (stale) {
+      return res.json({
+        ...stale.value,
+        ...apiEnvelope({
+          status: 'stale',
+          source: 'science.nasa.gov-cache',
+          isLive: false,
+          updatedAt: stale.updatedAt,
+          data: stale.value,
+          error: 'NASA APOD temporarily unreachable; showing last verified photo.'
+        })
+      });
+    }
+    return res.status(503).json(
+      apiEnvelope({
+        status: 'unavailable',
+        source: 'science.nasa.gov',
+        isLive: false,
+        updatedAt: null,
+        data: null,
+        error: `NASA APOD unavailable (${err.message}).`
+      })
+    );
   }
 });
 
-// 2. Global Upcoming Rocket Launches (All Countries)
+ // 2. Global Upcoming Rocket Launches (All Countries)
+const launchesCache = createTimedCache(10 * 60 * 1000, 2 * 60 * 60 * 1000);
+
+function toDashboardLaunches(items) {
+  return items.map((item) => {
+    const parts = String(item.name || '').split('|');
+    const vehicleName = parts.length > 1 ? parts[0].trim() : 'TBD';
+    const missionName = parts.length > 1 ? parts.slice(1).join('|').trim() : item.name;
+    return {
+      id: item.id,
+      name: missionName || item.name,
+      provider: { name: item.agency || 'Unknown agency' },
+      vehicle: { name: vehicleName },
+      pad: { location: { name: item.location || item.pad || 'Location unconfirmed' } },
+      t0: item.net,
+      status: item.statusName,
+      statusAbbrev: item.statusAbbrev,
+      image: item.image,
+      webcastUrl: item.webcastUrl
+    };
+  });
+}
+
 app.get('/api/launches', async (req, res) => {
+  const fresh = launchesCache.getFresh();
+  if (fresh) {
+    return res.json({
+      result: fresh.value.dashboardLaunches,
+      ...apiEnvelope({
+        status: 'cached',
+        source: fresh.value.source,
+        isLive: false,
+        updatedAt: fresh.updatedAt,
+        data: fresh.value.launches
+      })
+    });
+  }
+
+  const base = (process.env.LAUNCH_API_BASE || 'https://ll.thespacedevs.com').replace(/\/+$/, '');
+  const sourceLabel = base.includes('lldev') ? 'lldev.thespacedevs.com' : 'll.thespacedevs.com';
+
   try {
-    const response = await fetch('https://fdo.rocketlaunch.live/json/launches/next/6');
-    if (!response.ok) throw new Error('Launch API unreachable');
-    const data = await response.json();
-    res.json({ source: 'RocketLaunch.Live', result: data.result || [] });
+    const raw = await fetchJsonWithRetry(
+      `${base}/2.3.0/launches/upcoming/?limit=10&mode=normal&ordering=net`,
+      { headers: { Accept: 'application/json', 'User-Agent': 'GalaxyX/1.0' } },
+      { timeoutMs: 12000, retries: 1 }
+    );
+    const launches = parseLaunchesResponse(raw);
+    const dashboardLaunches = toDashboardLaunches(launches);
+    const updatedAt = new Date().toISOString();
+    launchesCache.set({ launches, dashboardLaunches, source: sourceLabel }, updatedAt);
+    return res.json({
+      result: dashboardLaunches,
+      ...apiEnvelope({
+        status: 'live',
+        source: sourceLabel,
+        isLive: true,
+        updatedAt,
+        data: launches
+      })
+    });
   } catch (err) {
-    const now = Date.now();
-    res.json({
-      source: 'Mission Control Fallback',
-      result: [
-        {
-          name: 'PSLV-C60 / SpaDeX Mission',
-          provider: { name: 'ISRO' },
-          vehicle: { name: 'PSLV-DL' },
-          pad: { location: { name: 'Satish Dhawan Space Centre', country: 'India' } },
-          t0: new Date(now + 1000 * 60 * 60 * 14).toISOString()
-        },
-        {
-          name: 'Starlink Group Orbital Launch',
-          provider: { name: 'SpaceX' },
-          vehicle: { name: 'Falcon 9 Block 5' },
-          pad: { location: { name: 'Cape Canaveral, Florida', country: 'USA' } },
-          t0: new Date(now + 1000 * 60 * 60 * 28).toISOString()
-        },
-        {
-          name: 'Artemis Support Payload Test',
-          provider: { name: 'NASA' },
-          vehicle: { name: 'SLS / Orion' },
-          pad: { location: { name: 'Kennedy Space Center', country: 'USA' } },
-          t0: new Date(now + 1000 * 60 * 60 * 52).toISOString()
-        },
-        {
-          name: 'Ariane 6 Commercial Flight',
-          provider: { name: 'ESA' },
-          vehicle: { name: 'Ariane 62' },
-          pad: { location: { name: 'Guiana Space Centre', country: 'French Guiana' } },
-          t0: new Date(now + 1000 * 60 * 60 * 75).toISOString()
-        },
-        {
-          name: 'H3-24S Earth Observation',
-          provider: { name: 'JAXA' },
-          vehicle: { name: 'H3' },
-          pad: { location: { name: 'Tanegashima Space Center', country: 'Japan' } },
-          t0: new Date(now + 1000 * 60 * 60 * 96).toISOString()
-        },
-        {
-          name: 'Long March 5B Orbital Cargo',
-          provider: { name: 'CNSA' },
-          vehicle: { name: 'Long March 5B' },
-          pad: { location: { name: 'Wenchang Space Launch Site', country: 'China' } },
-          t0: new Date(now + 1000 * 60 * 60 * 118).toISOString()
-        }
-      ]
+    const stale = launchesCache.getStale();
+    if (stale) {
+      return res.json({
+        result: stale.value.dashboardLaunches,
+        ...apiEnvelope({
+          status: 'stale',
+          source: `${sourceLabel}-cache`,
+          isLive: false,
+          updatedAt: stale.updatedAt,
+          data: stale.value.launches,
+          error: 'Launch feed temporarily unavailable; showing last verified schedule.'
+        })
+      });
+    }
+    return res.status(503).json({
+      result: [],
+      ...apiEnvelope({
+        status: 'unavailable',
+        source: sourceLabel,
+        isLive: false,
+        updatedAt: null,
+        data: [],
+        error: `Upcoming launch feed unavailable (${err.message}).`
+      })
     });
   }
 });
 
-// 3. Live International Space Station (ISS) Tracker
+ // 3. Live International Space Station (ISS) Tracker
+const issCache = createTimedCache(5 * 1000, 2 * 60 * 1000);
+
+function toDashboardIss(d) {
+  return {
+    latitude: d.latitude.toFixed(4),
+    longitude: d.longitude.toFixed(4),
+    altitude: d.altitude.toFixed(1),
+    velocity: d.velocity.toFixed(0),
+    visibility: d.visibility
+  };
+}
+
 app.get('/api/iss', async (req, res) => {
+  const fresh = issCache.getFresh();
+  if (fresh) return res.json(fresh.value);
+
   try {
-    const response = await fetch('https://api.wheretheiss.at/v1/satellites/25544');
-    if (!response.ok) throw new Error('ISS API unreachable');
-    const data = await response.json();
-    res.json({
-      latitude: data.latitude.toFixed(4),
-      longitude: data.longitude.toFixed(4),
-      altitude: data.altitude.toFixed(1),
-      velocity: data.velocity.toFixed(0),
-      visibility: data.visibility,
-      source: 'Live Telemetry'
-    });
+    const raw = await fetchJsonWithRetry(
+      'https://api.wheretheiss.at/v1/satellites/25544',
+      { headers: { Accept: 'application/json', 'User-Agent': 'GalaxyX/1.0' } },
+      { timeoutMs: 8000, retries: 1 }
+    );
+    const envelope = parseIssResponse(raw);
+    if (!envelope) throw new Error('Invalid ISS telemetry payload');
+
+    const payload = {
+      ...toDashboardIss(envelope.data),
+      ...envelope
+    };
+    issCache.set(payload, envelope.updatedAt);
+    return res.json(payload);
   } catch (err) {
-    const t = Date.now() / 10000;
-    res.json({
-      latitude: (Math.sin(t) * 51.6).toFixed(4),
-      longitude: (((t * 20) % 360) - 180).toFixed(4),
-      altitude: '420.3',
-      velocity: '27580',
-      visibility: 'daylight',
-      source: 'Simulated Orbit'
-    });
+    const stale = issCache.getStale();
+    if (stale) {
+      return res.json({
+        ...toDashboardIss(stale.value.data),
+        ...apiEnvelope({
+          status: 'stale',
+          source: 'wheretheiss.at-cache',
+          isLive: false,
+          updatedAt: stale.updatedAt,
+          data: stale.value.data,
+          error: 'ISS telemetry temporarily unreachable; showing last verified reading.'
+        })
+      });
+    }
+    return res.status(503).json(
+      apiEnvelope({
+        status: 'unavailable',
+        source: 'wheretheiss.at',
+        isLive: false,
+        updatedAt: null,
+        data: null,
+        error: `ISS telemetry unavailable (${err.message}).`
+      })
+    );
   }
 });
 // 2. James Webb Space Telescope (JWST) API with 30-min Cache
@@ -160,7 +334,7 @@ app.get('/api/jwst', async (req, res) => {
   }
 });
 // Rate-limited AI Q&A route (keeps API key strictly server-side in .env / Render)
- askHits = new Map();
+const askHits = new Map();
 app.post('/api/ask', async (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || 'local';
   const now = Date.now();
@@ -183,7 +357,8 @@ app.post('/api/ask', async (req, res) => {
     return res.status(400).json({ error: 'Please enter a question.' });
   }
 
-  const mode = req.body?.mode === 'pro' ? 'pro' : 'kid';
+   const rawMode = String(req.body?.mode || 'kid').toLowerCase();
+  const mode = rawMode === 'pro' ? 'pro' : rawMode === 'student' ? 'student' : 'kid';
   const localReply = getKnowledgeReply(question, mode);
   const knowledgeContext = formatKnowledgeContext(`${question} ${objectName}`, mode);
 
@@ -200,9 +375,12 @@ app.post('/api/ask', async (req, res) => {
   }
 
   try {
-    const styleGuide = mode === 'pro'
-      ? 'Answer in 3-5 clear, accurate, technically informative sentences.'
-      : 'Answer in 3-4 simple, accurate, kid-friendly sentences.';
+     const styleGuide =
+      mode === 'pro'
+        ? 'Answer in 3-5 clear, technically precise sentences. Today is late December 2026; use past tense for completed 2026 missions such as Artemis II.'
+        : mode === 'student'
+          ? 'Answer in 3-5 clear high-school level sentences explaining the key physics or engineering. Today is late December 2026; use past tense for completed 2026 missions such as Artemis II.'
+          : 'Answer in 3-4 simple, accurate, kid-friendly sentences. Today is late December 2026; use past tense for completed 2026 missions such as Artemis II.';
     const contextBlock = knowledgeContext
       ? `\nVerified Galaxy X reference notes:\n${knowledgeContext}\n`
       : '';

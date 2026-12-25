@@ -6,7 +6,7 @@
     {
       match: 'andromeda',
       label: 'Andromeda (M31)',
-      query: 'Andromeda galaxy M31 full disk spiral',
+      query: 'Andromeda M31',
       tag: 'SPIRAL GALAXY • ~2.5 MILLION LY',
       kid: 'Andromeda is our giant next-door neighbor galaxy! It holds roughly a trillion stars and is slowly racing closer to merge with our Milky Way in about 4.5 billion years.',
       pro: 'M31 is the largest Local Group spiral galaxy (~2.5 million ly away, ~150,000+ ly wide). Approaching the Milky Way at ~110 km/s toward a future merger in ~4.5 billion years.'
@@ -490,12 +490,14 @@ let idx = 0;
   function renderPhoto(item, list) {
     if (!list || !list.length) {
       imgStatus.textContent = 'No NASA photo found';
+      realImg.style.display = 'none';
       imgStatus.style.display = 'flex';
       nextPhotoBtn.style.display = 'none';
       return;
     }
     const safeIndex = ((photoIdx % list.length) + list.length) % list.length;
     const picked = list[safeIndex];
+    realImg.style.display = 'block';
     realImg.src = picked.url;
     imgLink.href = picked.url;
     imgStatus.style.display = 'none';
@@ -514,6 +516,7 @@ let idx = 0;
       renderPhoto(item, photoCache.get(item.query));
       return;
     }
+    realImg.style.display = 'none';
     imgStatus.textContent = 'Fetching real NASA photo...';
     imgStatus.style.display = 'flex';
     nextPhotoBtn.style.display = 'none';

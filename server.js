@@ -4,6 +4,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 const path = require('path');
+const { getKnowledgeReply, formatKnowledgeContext } = require('./ai-knowledge');
 
 const app = express();
 app.use(express.json({ limit: '16kb' }));
@@ -182,36 +183,83 @@ app.post('/api/ask', async (req, res) => {
     return res.status(400).json({ error: 'Please enter a question.' });
   }
 
-  const key = process.env.GEMINI_API_KEY;
-  const model = process.env.GEMINI_MODEL || '';
-  if (!key || !model) {
+  const mode = req.body?.mode === 'pro' ? 'pro' : 'kid';
+  const localReply = getKnowledgeReply(question, mode);
+  const knowledgeContext = formatKnowledgeContext(`${question} ${objectName}`, mode);
+
+  const key = (process.env.GEMINI_API_KEY || '').trim();
+  const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+
+  if (!key) {
+    if (localReply) {
+      return res.json({ answer: localReply, source: 'knowledge' });
+    }
     return res.status(503).json({
-      error: 'Set GEMINI_API_KEY and GEMINI_MODEL in Render Environment Variables to enable live answers.'
+      error: 'Set GEMINI_API_KEY in Render Environment.'
     });
   }
 
   try {
-    const prompt = `Answer in 3-4 simple, accurate, kid-friendly sentences. Topic: ${objectName} (${objectType}). Question: ${question}`;
+    const styleGuide = mode === 'pro'
+      ? 'Answer in 3-5 clear, accurate, technically informative sentences.'
+      : 'Answer in 3-4 simple, accurate, kid-friendly sentences.';
+    const contextBlock = knowledgeContext
+      ? `\nVerified Galaxy X reference notes:\n${knowledgeContext}\n`
+      : '';
+    const prompt = `${styleGuide}\nTopic: ${objectName} (${objectType}).${contextBlock}\nQuestion: ${question}`;
+
     const apiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(12000),
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': key
+        },
+        signal: AbortSignal.timeout(30000),
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }]
+        })
       }
     );
+
     if (!apiRes.ok) {
-      return res.status(502).json({ error: 'AI service returned an error.' });
+      console.error('Gemini API error:', apiRes.status, model);
+      if (localReply) {
+        return res.json({ answer: localReply, source: 'knowledge' });
+      }
+      return res.status(502).json({
+        error: `AI service returned error ${apiRes.status}. Check Render GEMINI_MODEL and GEMINI_API_KEY.`
+      });
     }
+
     const data = await apiRes.json();
-    const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const answer = parts
+      .filter((p) => !p.thought && typeof p.text === 'string')
+      .map((p) => p.text)
+      .join('\n')
+      .trim();
+
     if (!answer) {
-      return res.status(502).json({ error: 'Empty AI response.' });
+      if (localReply) {
+        return res.json({ answer: localReply, source: 'knowledge' });
+      }
+      return res.status(502).json({ error: 'Empty AI response. Try again.' });
     }
-    res.json({ answer });
-  } catch {
-    res.status(504).json({ error: 'AI request timed out.' });
+
+    return res.json({ answer, source: 'gemini' });
+  } catch (err) {
+    console.error('Gemini request failed:', err?.name, err?.message);
+    if (localReply) {
+      return res.json({ answer: localReply, source: 'knowledge' });
+    }
+    const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+    return res.status(504).json({
+      error: isTimeout
+        ? 'AI took too long to reply (30s). Please try again.'
+        : 'Could not reach AI service right now.'
+    });
   }
 });
 app.listen(PORT, () => {

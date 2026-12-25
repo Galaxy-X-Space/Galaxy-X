@@ -1,16 +1,15 @@
-(() => {
+ (() => {
   if (window.__gxTvHostLoaded) return;
   window.__gxTvHostLoaded = true;
 
-  // Accurate space catalog matching your Deep Universe galaxies & core views
   const CATALOG = [
     {
       match: 'andromeda',
       label: 'Andromeda (M31)',
-      query: 'Andromeda galaxy M31 Hubble',
+      query: 'Andromeda galaxy M31 full disk spiral',
       tag: 'SPIRAL GALAXY • ~2.5 MILLION LY',
       kid: 'Andromeda is our giant next-door neighbor galaxy! It holds roughly a trillion stars and is slowly racing closer to merge with our Milky Way in about 4.5 billion years.',
-      pro: 'M31 is the largest Local Group barred/spiral galaxy (~2.5 million ly away, ~150,000+ ly wide). Approaching the Milky Way at ~110 km/s toward a future merger in ~4.5 billion years.'
+      pro: 'M31 is the largest Local Group spiral galaxy (~2.5 million ly away, ~150,000+ ly wide). Approaching the Milky Way at ~110 km/s toward a future merger in ~4.5 billion years.'
     },
     {
       match: 'm87',
@@ -31,7 +30,7 @@
     {
       match: 'sombrero',
       label: 'Sombrero (M104)',
-      query: 'Sombrero Galaxy M104 Hubble Webb',
+      query: 'Sombrero Galaxy M104 Hubble',
       tag: 'UNBARRED SPIRAL • ~30 MILLION LY',
       kid: 'This galaxy looks just like a glowing space hat! Its crisp dark dust ring hides chilly gas clouds where new stars are born around a super-bright center.',
       pro: 'M104 (~30 million ly) features a prominent dust lane encircling a massive luminous bulge and hosts a central supermassive black hole (~1 billion solar masses).'
@@ -42,7 +41,7 @@
       query: 'Whirlpool Galaxy M51 Hubble',
       tag: 'GRAND-DESIGN SPIRAL • ~23–31 MILLION LY',
       kid: 'Its swirling arms look like a cosmic waterslide! A smaller buddy galaxy tugs on it with gravity, lighting up bright pink star nurseries along every arm.',
-      pro: 'Classic grand-design spiral M51 interacting tidally with companion NGC 5195, compressing molecular clouds and enhancing star-formation along symmetric spiral density waves.'
+      pro: 'Classic grand-design spiral M51 interacting tidally with companion NGC 5195, compressing molecular clouds and enhancing star formation along symmetric spiral density waves.'
     },
     {
       match: 'pinwheel',
@@ -55,7 +54,7 @@
     {
       match: 'cigar',
       label: 'Cigar Galaxy (M82)',
-      query: 'Cigar Galaxy M82 Hubble',
+      query: 'Cigar Galaxy M82 Hubble starburst',
       tag: 'STARBURST GALAXY • ~12 MILLION LY',
       kid: 'M82 is a baby-star factory gone wild! Stars form ten times faster than in our Milky Way, blowing giant red plumes of hot gas out into space.',
       pro: 'Edge-on starburst galaxy M82 (~12 million ly), gravitationally perturbed by M81, driving bipolar galactic superwinds rich in ionized hydrogen.'
@@ -79,7 +78,7 @@
     {
       match: 'ton 618',
       label: 'TON 618 (Quasar)',
-      query: 'quasar accretion disk NASA',
+      query: 'quasar accretion disk jet NASA',
       tag: 'HYPERLUMINOUS QUASAR • ~10.4 GLY',
       kid: 'TON 618 is one of the brightest beacons ever discovered—powered by an ultramassive black hole eating swirling gas so fast it outshines entire galaxies!',
       pro: 'Distant Lyman-alpha blob quasar (~10.4 billion ly light-travel time) hosting an ultramassive black hole estimated at tens of billions of solar masses.'
@@ -95,7 +94,7 @@
     {
       match: 'ic 1101',
       label: 'IC 1101 (Supergiant)',
-      query: 'giant elliptical galaxy cluster Hubble',
+      query: 'elliptical galaxy cluster Hubble',
       tag: 'SUPERGIANT ELLIPTICAL • ~1 BILLION LY',
       kid: 'One of the biggest galaxies ever spotted! It grew gigantic by gobbling up smaller neighboring galaxies over billions of years.',
       pro: 'Central brightest cluster galaxy (BCG) of Abell 2029 (~1 billion ly), spanning hundreds of thousands to millions of light-years in its diffuse outer stellar halo.'
@@ -134,45 +133,79 @@
     }
   ];
 
-  // Clean TV broadcast & animated astronaut CSS
-  const css = document.createElement('style');
+  const BAD_TITLE_RE = /\b(diagram|chart|map|poster|infographic|illustration|plot|spectrum|graphic|artist|concept|annotated|comparison|logo|sky chart|finding chart)\b/i;
+const css = document.createElement('style');
   css.textContent = `
+    /* Unified Left-Side TV Studio Dock (keeps right side clear for 3D info cards) */
+    #gx-tv-dock {
+      position: fixed; left: 14px; top: 58px; width: min(278px, 42vw);
+      max-height: calc(100vh - 236px); overflow-y: auto;
+      z-index: 9520; display: flex; flex-direction: column; gap: 8px;
+      font-family: system-ui, -apple-system, sans-serif; color: #e2e8f0;
+      scrollbar-width: thin; scrollbar-color: rgba(56,189,248,0.4) transparent;
+    }
     #gx-real-card {
-      position: fixed; left: 16px; top: 68px; width: min(295px, 44vw);
-      z-index: 9500; background: rgba(7, 13, 28, 0.84);
+      background: rgba(6, 12, 26, 0.88);
       border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 12px;
-      backdrop-filter: blur(10px); overflow: hidden; color: #e2e8f0;
-      font-family: system-ui, -apple-system, sans-serif;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+      backdrop-filter: blur(10px); overflow: hidden;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.58);
     }
     .gx-rc-head {
-      background: rgba(14, 29, 56, 0.92); padding: 6px 10px;
-      font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em;
+      background: rgba(14, 29, 56, 0.94); padding: 5px 8px;
+      font-size: 9px; font-weight: 700; letter-spacing: 0.06em;
       color: #7dd3fc; border-bottom: 1px solid rgba(56,189,248,0.22);
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
     }
-    .gx-rc-imgwrap { position: relative; background: #020612; aspect-ratio: 16 / 10; overflow: hidden; }
-    .gx-rc-imgwrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.6s ease; }
+    .gx-rc-next {
+      border: 1px solid rgba(125,211,252,0.35); background: rgba(15,35,68,0.9);
+      color: #e0f2fe; border-radius: 5px; padding: 2px 6px;
+      font: 700 9px system-ui; cursor: pointer; white-space: nowrap;
+    }
+    .gx-rc-next:hover { background: #0284c7; }
+    .gx-rc-imgwrap { position: relative; background: #020612; aspect-ratio: 16 / 9; max-height: 146px; width: 100%; overflow: hidden; }
+    .gx-rc-imgwrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s ease; }
     .gx-rc-imgwrap:hover img { transform: scale(1.04); }
     .gx-rc-status {
       position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-      font-size: 11px; color: #94a3b8; background: rgba(2,6,18,0.75);
+      font-size: 10.5px; color: #94a3b8; background: rgba(2,6,18,0.8);
     }
-    .gx-rc-meta { padding: 8px 10px; font-size: 11px; line-height: 1.38; color: #cbd5e1; }
-    .gx-rc-meta strong { display: block; color: #fff; font-size: 12px; margin-bottom: 2px; }
+    .gx-rc-meta { padding: 6px 9px; font-size: 10px; line-height: 1.35; color: #cbd5e1; }
+    .gx-rc-meta strong { display: block; color: #fff; font-size: 11.5px; margin-bottom: 1px; }
 
-    /* Moving Running Astronaut Actor */
+    /* TV Host Speech Panel docked cleanly beneath photo card */
+    #gx-tv-bubble {
+      background: rgba(6, 14, 30, 0.90);
+      border: 1px solid rgba(56, 189, 248, 0.42); border-radius: 12px;
+      backdrop-filter: blur(12px); padding: 9px 10px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.62);
+    }
+    .gx-tvb-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px; }
+    .gx-tvb-title { font-size: 10px; font-weight: 800; letter-spacing: 0.06em; color: #38bdf8; display: flex; align-items: center; gap: 5px; }
+    .gx-onair-dot { width: 7px; height: 7px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; animation: gxBlink 0.9s infinite alternate; }
+    .gx-mode-pill { display: inline-flex; background: #13213d; border-radius: 999px; padding: 2px; }
+    .gx-mode-pill button { border: none; background: transparent; color: #94a3b8; font: 700 9.5px system-ui; padding: 2px 8px; border-radius: 999px; cursor: pointer; }
+    .gx-mode-pill button.active { background: #0284c7; color: #fff; }
+    .gx-tvb-text { font-size: 11.5px; line-height: 1.42; color: #f1f5f9; min-height: 36px; max-height: 98px; overflow-y: auto; }
+    .gx-tvb-form { display: flex; gap: 5px; margin-top: 7px; }
+    .gx-tvb-form input {
+      flex: 1; min-width: 0; background: rgba(15, 23, 42, 0.92); border: 1px solid #334155;
+      color: #fff; border-radius: 7px; padding: 5px 8px; font-size: 11px; outline: none;
+    }
+    .gx-tvb-form button {
+      border: none; background: #0284c7; color: #fff; font: 700 10.5px system-ui;
+      border-radius: 7px; padding: 0 10px; cursor: pointer;
+    }
+
+    /* Running Astronaut Actor (stays in bottom lane above TV bar) */
     #gx-astro-actor {
-      position: fixed; bottom: 72px; left: 24px; width: 108px; height: 118px;
+      position: fixed; bottom: 58px; left: 24px; width: 92px; height: 100px;
       z-index: 9600; cursor: pointer; background: transparent; border: none; padding: 0;
       filter: drop-shadow(0 8px 18px rgba(0, 160, 255, 0.35));
       will-change: transform, left;
-      transition: filter 0.25s ease;
     }
     #gx-astro-sprite { width: 100%; height: 100%; transform-origin: center center; }
     #gx-astro-actor.facing-left #gx-astro-sprite { transform: scaleX(-1); }
 
-    /* Running animation */
     #gx-astro-actor.is-running .gx-body { animation: gxBob 0.38s ease-in-out infinite alternate; transform-origin: 60px 62px; }
     #gx-astro-actor.is-running .gx-leg-l { animation: gxLegL 0.38s ease-in-out infinite alternate; transform-origin: 54px 79px; }
     #gx-astro-actor.is-running .gx-leg-r { animation: gxLegR 0.38s ease-in-out infinite alternate; transform-origin: 66px 79px; }
@@ -180,12 +213,10 @@
     #gx-astro-actor.is-running .gx-arm-r { animation: gxArmR 0.38s ease-in-out infinite alternate; transform-origin: 75px 57px; }
     #gx-astro-actor.is-running .gx-flame { opacity: 1; animation: gxFlame 0.16s ease-in-out infinite alternate; }
 
-    /* Presenting / Floating animation */
     #gx-astro-actor.is-presenting .gx-body { animation: gxFloat 2.4s ease-in-out infinite; transform-origin: 60px 62px; }
     #gx-astro-actor.is-presenting .gx-arm-r { animation: gxWave 1.4s ease-in-out infinite; transform-origin: 75px 57px; }
     #gx-astro-actor.is-presenting .gx-flame { opacity: 0.45; }
 
-    /* Talking mouth & visor equalizer */
     #gx-astro-actor.is-talking .gx-mouth { animation: gxTalk 0.2s ease-in-out infinite alternate; transform-origin: 60px 44px; }
     #gx-astro-actor.is-talking .gx-led { animation: gxBlink 0.35s ease-in-out infinite alternate; }
     .gx-eye { animation: gxEyeBlink 4.2s infinite; transform-origin: center 36px; }
@@ -202,33 +233,7 @@
     @keyframes gxBlink { from { opacity: 0.3; } to { opacity: 1; } }
     @keyframes gxEyeBlink { 0%,93%,100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
 
-    /* TV Host Speech Panel (Right side, like a news anchor desk) */
-    #gx-tv-bubble {
-      position: fixed; right: 16px; bottom: 86px; width: min(350px, calc(100vw - 32px));
-      z-index: 9550; background: rgba(7, 15, 32, 0.88);
-      border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 14px;
-      backdrop-filter: blur(12px); color: #e2e8f0; padding: 11px 13px;
-      font-family: system-ui, -apple-system, sans-serif;
-      box-shadow: 0 14px 36px rgba(0,0,0,0.62);
-    }
-    .gx-tvb-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
-    .gx-tvb-title { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: #38bdf8; display: flex; align-items: center; gap: 6px; }
-    .gx-onair-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; animation: gxBlink 0.9s infinite alternate; }
-    .gx-mode-pill { display: inline-flex; background: #13213d; border-radius: 999px; padding: 2px; }
-    .gx-mode-pill button { border: none; background: transparent; color: #94a3b8; font: 700 10px system-ui; padding: 3px 9px; border-radius: 999px; cursor: pointer; }
-    .gx-mode-pill button.active { background: #0284c7; color: #fff; }
-    .gx-tvb-text { font-size: 12.5px; line-height: 1.45; color: #f1f5f9; min-height: 44px; max-height: 125px; overflow-y: auto; }
-    .gx-tvb-form { display: flex; gap: 6px; margin-top: 8px; }
-    .gx-tvb-form input {
-      flex: 1; background: rgba(15, 23, 42, 0.9); border: 1px solid #334155;
-      color: #fff; border-radius: 8px; padding: 6px 9px; font-size: 12px; outline: none;
-    }
-    .gx-tvb-form button {
-      border: none; background: #0284c7; color: #fff; font: 700 11px system-ui;
-      border-radius: 8px; padding: 0 11px; cursor: pointer;
-    }
-
-    /* Bottom TV Broadcast Lower-Third & Scrolling News Ticker */
+    /* Bottom TV Broadcast Lower-Third & Ticker */
     #gx-tv-bar {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 9700;
       background: linear-gradient(90deg, rgba(6,13,28,0.96), rgba(10,22,46,0.96));
@@ -238,35 +243,42 @@
     }
     .gx-tv-controls {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 8px; padding: 5px 12px; border-bottom: 1px solid rgba(56,189,248,0.18);
+      gap: 8px; padding: 4px 12px; border-bottom: 1px solid rgba(56,189,248,0.18);
       flex-wrap: wrap;
     }
-    .gx-tv-brand { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; }
-    .gx-tv-badge { background: #dc2626; color: #fff; padding: 2px 7px; border-radius: 4px; font-size: 9.5px; font-weight: 800; }
+    .gx-tv-brand { display: flex; align-items: center; gap: 8px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; }
+    .gx-tv-badge { background: #dc2626; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 800; }
     .gx-tv-btns { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
     .gx-tv-btns button {
       border: 1px solid rgba(125,211,252,0.32); background: rgba(15, 30, 58, 0.85);
-      color: #e2e8f0; border-radius: 6px; padding: 3px 8px; font: 600 11px system-ui; cursor: pointer;
+      color: #e2e8f0; border-radius: 6px; padding: 2.5px 8px; font: 600 10.5px system-ui; cursor: pointer;
     }
     .gx-tv-btns button.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
-    .gx-tv-ticker-wrap { overflow: hidden; white-space: nowrap; padding: 4px 0; background: #020817; font-size: 11.5px; color: #bae6fd; }
+    .gx-tv-ticker-wrap { overflow: hidden; white-space: nowrap; padding: 3.5px 0; background: #020817; font-size: 11px; color: #bae6fd; }
     .gx-tv-ticker { display: inline-block; padding-left: 100%; animation: gxScroll 28s linear infinite; }
     @keyframes gxScroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 
-    body.gx-tv-min #gx-real-card,
-    body.gx-tv-min #gx-tv-bubble,
+    body.gx-tv-min #gx-tv-dock,
     body.gx-tv-min #gx-astro-actor { display: none !important; }
   `;
   document.head.appendChild(css);
+  // Unified Left Dock
+  const dock = document.createElement('div');
+  dock.id = 'gx-tv-dock';
 
-  // Build Real Telescope Photo Card
+  // Real Photo Card
   const card = document.createElement('aside');
   card.id = 'gx-real-card';
   const cardHead = document.createElement('div');
   cardHead.className = 'gx-rc-head';
   const cardTag = document.createElement('span');
-  cardTag.textContent = 'REAL TELESCOPE PHOTO • NASA / HUBBLE / JWST';
-  cardHead.appendChild(cardTag);
+  cardTag.textContent = 'NASA / HUBBLE / JWST PHOTO';
+  const nextPhotoBtn = document.createElement('button');
+  nextPhotoBtn.type = 'button';
+  nextPhotoBtn.className = 'gx-rc-next';
+  nextPhotoBtn.textContent = '⟳ Photo';
+  nextPhotoBtn.title = 'Cycle next real NASA photograph';
+  cardHead.append(cardTag, nextPhotoBtn);
 
   const imgWrap = document.createElement('div');
   imgWrap.className = 'gx-rc-imgwrap';
@@ -288,75 +300,7 @@
   cardMeta.append(metaTitle, metaDesc);
   card.append(cardHead, imgWrap, cardMeta);
 
-  // Animated Running Astronaut SVG (100% static vector markup)
-  const astroBtn = document.createElement('button');
-  astroBtn.id = 'gx-astro-actor';
-  astroBtn.type = 'button';
-  astroBtn.title = 'Click Astronaut to toggle Run / Present';
-  astroBtn.className = 'is-running';
-  astroBtn.innerHTML = `
-    <div id="gx-astro-sprite">
-      <svg viewBox="0 0 120 128" width="108" height="118" aria-label="Galaxy X AI Astronaut">
-        <defs>
-          <linearGradient id="gxSuit" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#f8fafc"/>
-            <stop offset="100%" stop-color="#94a3b8"/>
-          </linearGradient>
-          <linearGradient id="gxVisor" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#0f2947"/>
-            <stop offset="100%" stop-color="#020617"/>
-          </linearGradient>
-          <linearGradient id="gxFlame" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#38bdf8"/>
-            <stop offset="100%" stop-color="rgba(56,189,248,0)"/>
-          </linearGradient>
-        </defs>
-        <!-- Jetpack + flame -->
-        <g class="gx-body">
-          <rect x="34" y="52" width="14" height="28" rx="5" fill="#475569" stroke="#94a3b8" stroke-width="1.5"/>
-          <polygon class="gx-flame" points="37,80 45,80 41,103" fill="url(#gxFlame)" opacity="0.9"/>
-          <!-- Back arm -->
-          <g class="gx-arm-l">
-            <rect x="39" y="54" width="11" height="26" rx="5.5" fill="url(#gxSuit)" stroke="#64748b"/>
-            <circle cx="44.5" cy="80" r="5" fill="#1e293b"/>
-          </g>
-          <!-- Legs -->
-          <g class="gx-leg-l">
-            <rect x="49" y="79" width="12" height="30" rx="6" fill="url(#gxSuit)" stroke="#64748b"/>
-            <rect x="48" y="103" width="16" height="9" rx="4" fill="#1e3a8a"/>
-          </g>
-          <g class="gx-leg-r">
-            <rect x="61" y="79" width="12" height="30" rx="6" fill="url(#gxSuit)" stroke="#64748b"/>
-            <rect x="60" y="103" width="16" height="9" rx="4" fill="#1e3a8a"/>
-          </g>
-          <!-- Torso -->
-          <rect x="44" y="50" width="32" height="33" rx="11" fill="url(#gxSuit)" stroke="#64748b" stroke-width="1.5"/>
-          <rect x="52" y="59" width="16" height="12" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="1"/>
-          <circle class="gx-led" cx="56" cy="65" r="2" fill="#22d3ee"/>
-          <circle class="gx-led" cx="64" cy="65" r="2" fill="#facc15"/>
-          <!-- Helmet & Face -->
-          <circle cx="60" cy="34" r="22" fill="url(#gxSuit)" stroke="#38bdf8" stroke-width="2"/>
-          <rect x="43" y="21" width="34" height="26" rx="12" fill="url(#gxVisor)" stroke="#60a5fa" stroke-width="1.2"/>
-          <!-- Warm skin face inside visor -->
-          <ellipse cx="60" cy="36" rx="12" ry="10.5" fill="#f6c7a1"/>
-          <ellipse class="gx-eye" cx="55.5" cy="34" rx="2" ry="2.2" fill="#0f172a"/>
-          <ellipse class="gx-eye" cx="64.5" cy="34" rx="2" ry="2.2" fill="#0f172a"/>
-          <ellipse class="gx-mouth" cx="60" cy="41.5" rx="3.8" ry="1.8" fill="#7c2d12"/>
-          <path d="M47 26 Q56 21 68 25" stroke="rgba(186,230,253,0.55)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-          <!-- Antenna -->
-          <line x1="78" y1="22" x2="85" y2="9" stroke="#cbd5e1" stroke-width="2"/>
-          <circle class="gx-led" cx="85" cy="8" r="3" fill="#ef4444"/>
-          <!-- Front arm -->
-          <g class="gx-arm-r">
-            <rect x="71" y="54" width="11" height="26" rx="5.5" fill="url(#gxSuit)" stroke="#64748b"/>
-            <circle cx="76.5" cy="80" r="5" fill="#1e293b"/>
-          </g>
-        </g>
-      </svg>
-    </div>
-  `;
-
-  // TV Host Bubble
+  // TV Host Speech Box
   const bubble = document.createElement('section');
   bubble.id = 'gx-tv-bubble';
   const bTop = document.createElement('div');
@@ -394,6 +338,68 @@
   bSend.textContent = 'Ask';
   bForm.append(bInput, bSend);
   bubble.append(bTop, bText, bForm);
+
+  dock.append(card, bubble);
+
+  // Animated Running Astronaut SVG
+  const astroBtn = document.createElement('button');
+  astroBtn.id = 'gx-astro-actor';
+  astroBtn.type = 'button';
+  astroBtn.title = 'Click Astronaut to toggle Run / Present';
+  astroBtn.className = 'is-running';
+  astroBtn.innerHTML = `
+    <div id="gx-astro-sprite">
+      <svg viewBox="0 0 120 128" width="92" height="100" aria-label="Galaxy X AI Astronaut">
+        <defs>
+          <linearGradient id="gxSuit" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f8fafc"/>
+            <stop offset="100%" stop-color="#94a3b8"/>
+          </linearGradient>
+          <linearGradient id="gxVisor" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0f2947"/>
+            <stop offset="100%" stop-color="#020617"/>
+          </linearGradient>
+          <linearGradient id="gxFlame" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="rgba(56,189,248,0)"/>
+          </linearGradient>
+        </defs>
+        <g class="gx-body">
+          <rect x="34" y="52" width="14" height="28" rx="5" fill="#475569" stroke="#94a3b8" stroke-width="1.5"/>
+          <polygon class="gx-flame" points="37,80 45,80 41,103" fill="url(#gxFlame)" opacity="0.9"/>
+          <g class="gx-arm-l">
+            <rect x="39" y="54" width="11" height="26" rx="5.5" fill="url(#gxSuit)" stroke="#64748b"/>
+            <circle cx="44.5" cy="80" r="5" fill="#1e293b"/>
+          </g>
+          <g class="gx-leg-l">
+            <rect x="49" y="79" width="12" height="30" rx="6" fill="url(#gxSuit)" stroke="#64748b"/>
+            <rect x="48" y="103" width="16" height="9" rx="4" fill="#1e3a8a"/>
+          </g>
+          <g class="gx-leg-r">
+            <rect x="61" y="79" width="12" height="30" rx="6" fill="url(#gxSuit)" stroke="#64748b"/>
+            <rect x="60" y="103" width="16" height="9" rx="4" fill="#1e3a8a"/>
+          </g>
+          <rect x="44" y="50" width="32" height="33" rx="11" fill="url(#gxSuit)" stroke="#64748b" stroke-width="1.5"/>
+          <rect x="52" y="59" width="16" height="12" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="1"/>
+          <circle class="gx-led" cx="56" cy="65" r="2" fill="#22d3ee"/>
+          <circle class="gx-led" cx="64" cy="65" r="2" fill="#facc15"/>
+          <circle cx="60" cy="34" r="22" fill="url(#gxSuit)" stroke="#38bdf8" stroke-width="2"/>
+          <rect x="43" y="21" width="34" height="26" rx="12" fill="url(#gxVisor)" stroke="#60a5fa" stroke-width="1.2"/>
+          <ellipse cx="60" cy="36" rx="12" ry="10.5" fill="#f6c7a1"/>
+          <ellipse class="gx-eye" cx="55.5" cy="34" rx="2" ry="2.2" fill="#0f172a"/>
+          <ellipse class="gx-eye" cx="64.5" cy="34" rx="2" ry="2.2" fill="#0f172a"/>
+          <ellipse class="gx-mouth" cx="60" cy="41.5" rx="3.8" ry="1.8" fill="#7c2d12"/>
+          <path d="M47 26 Q56 21 68 25" stroke="rgba(186,230,253,0.55)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <line x1="78" y1="22" x2="85" y2="9" stroke="#cbd5e1" stroke-width="2"/>
+          <circle class="gx-led" cx="85" cy="8" r="3" fill="#ef4444"/>
+          <g class="gx-arm-r">
+            <rect x="71" y="54" width="11" height="26" rx="5.5" fill="url(#gxSuit)" stroke="#64748b"/>
+            <circle cx="76.5" cy="80" r="5" fill="#1e293b"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+  `;
 
   // Bottom TV Broadcast Lower-Third & Ticker
   const tvBar = document.createElement('footer');
@@ -438,10 +444,8 @@
   tickerWrap.appendChild(ticker);
   tvBar.append(controls, tickerWrap);
 
-  document.body.append(card, astroBtn, bubble, tvBar);
-
-  // State
-  let idx = 0;
+  document.body.append(dock, astroBtn, tvBar);
+let idx = 0;
   let mode = 'kid';
   let voiceOn = false;
   let running = true;
@@ -449,6 +453,9 @@
   let xPos = 24;
   let dir = 1;
   let lastFrame = performance.now();
+  let lastSyncedKey = '';
+  let photoIdx = 0;
+  let activeRequestId = 0;
   const photoCache = new Map();
 
   function safeHttps(raw) {
@@ -480,42 +487,72 @@
     window.speechSynthesis.speak(u);
   }
 
+  function renderPhoto(item, list) {
+    if (!list || !list.length) {
+      imgStatus.textContent = 'No NASA photo found';
+      imgStatus.style.display = 'flex';
+      nextPhotoBtn.style.display = 'none';
+      return;
+    }
+    const safeIndex = ((photoIdx % list.length) + list.length) % list.length;
+    const picked = list[safeIndex];
+    realImg.src = picked.url;
+    imgLink.href = picked.url;
+    imgStatus.style.display = 'none';
+    metaTitle.textContent = picked.title || item.label;
+    metaDesc.textContent = `${item.tag} • ${picked.credit}`;
+    nextPhotoBtn.style.display = list.length > 1 ? 'inline-block' : 'none';
+    nextPhotoBtn.textContent = `⟳ Photo ${safeIndex + 1}/${list.length}`;
+  }
+
   async function loadRealPhoto(item) {
+    const reqId = ++activeRequestId;
+    photoIdx = 0;
     metaTitle.textContent = item.label;
     metaDesc.textContent = item.tag;
     if (photoCache.has(item.query)) {
-      const cached = photoCache.get(item.query);
-      if (cached) {
-        realImg.src = cached.url;
-        imgLink.href = cached.url;
-        imgStatus.style.display = 'none';
-        metaTitle.textContent = cached.title || item.label;
-        metaDesc.textContent = `${item.tag} • ${cached.credit}`;
-        return;
-      }
+      renderPhoto(item, photoCache.get(item.query));
+      return;
     }
     imgStatus.textContent = 'Fetching real NASA photo...';
     imgStatus.style.display = 'flex';
+    nextPhotoBtn.style.display = 'none';
     try {
-      const url = `https://images-api.nasa.gov/search?q=${encodeURIComponent(item.query)}&media_type=image&page_size=4`;
+      const url = `https://images-api.nasa.gov/search?q=${encodeURIComponent(item.query)}&media_type=image&page_size=12`;
       const res = await fetch(url);
       const data = await res.json();
-      const first = (data?.collection?.items || []).find((it) => safeHttps(it?.links?.[0]?.href));
-      if (!first) throw new Error('No image');
-      const imgUrl = safeHttps(first.links[0].href);
-      const m = first.data?.[0] || {};
-      const credit = [m.center || 'NASA', String(m.date_created || '').slice(0, 4)].filter(Boolean).join(' • ');
-      const payload = { url: imgUrl, title: String(m.title || item.label).slice(0, 56), credit };
-      photoCache.set(item.query, payload);
-      realImg.src = payload.url;
-      imgLink.href = payload.url;
-      imgStatus.style.display = 'none';
-      metaTitle.textContent = payload.title;
-      metaDesc.textContent = `${item.tag} • ${credit}`;
+      if (reqId !== activeRequestId) return;
+      const items = Array.isArray(data?.collection?.items) ? data.collection.items : [];
+      const toEntry = (it) => {
+        const href = safeHttps(it?.links?.find((l) => l.href)?.href);
+        if (!href) return null;
+        const m = it.data?.[0] || {};
+        const credit = [m.center || 'NASA', String(m.date_created || '').slice(0, 4)].filter(Boolean).join(' • ');
+        return {
+          url: href,
+          title: String(m.title || item.label).slice(0, 56),
+          rawTitle: String(m.title || ''),
+          credit
+        };
+      };
+      const all = items.map(toEntry).filter(Boolean);
+      const clean = all.filter((e) => !BAD_TITLE_RE.test(e.rawTitle));
+      const finalList = (clean.length ? clean : all).slice(0, 6);
+      photoCache.set(item.query, finalList);
+      renderPhoto(item, finalList);
     } catch {
+      if (reqId !== activeRequestId) return;
       imgStatus.textContent = 'NASA archive offline right now';
     }
   }
+
+  nextPhotoBtn.addEventListener('click', () => {
+    const item = CATALOG[idx];
+    const list = photoCache.get(item.query);
+    if (!list || list.length < 2) return;
+    photoIdx = (photoIdx + 1) % list.length;
+    renderPhoto(item, list);
+  });
 
   function showItem(newIdx, triggerSpeech) {
     idx = (newIdx + CATALOG.length) % CATALOG.length;
@@ -575,16 +612,48 @@
     showItem(idx, false);
   });
 
-  // Sync automatically whenever the user clicks a galaxy label in sky.html
+  // Sync automatically when the 3D object info card opens/changes heading
+  function syncFromOpenInfoCard() {
+    const headings = document.querySelectorAll('h1, h2, h3, h4');
+    for (const el of headings) {
+      if (el.closest('#gx-tv-dock, #gx-tv-bar, #gx-astro-actor, header, nav, [class*="label" i]')) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) continue;
+      const txt = String(el.textContent || '').trim().toLowerCase();
+      if (!txt || txt.length > 52) continue;
+      const found = CATALOG.findIndex((it) => txt.includes(it.match));
+      if (found !== -1) {
+        const key = CATALOG[found].match;
+        if (key !== lastSyncedKey) {
+          lastSyncedKey = key;
+          if (found !== idx) showItem(found, false);
+        }
+        return;
+      }
+    }
+    lastSyncedKey = '';
+  }
+
+  const observer = new MutationObserver(() => {
+    clearTimeout(syncFromOpenInfoCard._t);
+    syncFromOpenInfoCard._t = setTimeout(syncFromOpenInfoCard, 120);
+  });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  setInterval(syncFromOpenInfoCard, 900);
+
+  // Direct label click fallback
   document.addEventListener('click', (e) => {
-    if (e.target.closest('#gx-tv-bar, #gx-tv-bubble, #gx-real-card, #gx-astro-actor')) return;
+    if (e.target.closest('#gx-tv-dock, #gx-tv-bar, #gx-astro-actor')) return;
     const raw = String(e.target?.textContent || '').trim().toLowerCase();
     if (!raw || raw.length > 60) return;
     const found = CATALOG.findIndex((it) => raw.includes(it.match));
-    if (found !== -1) showItem(found, true);
+    if (found !== -1) {
+      lastSyncedKey = CATALOG[found].match;
+      showItem(found, true);
+    }
   });
 
-  // Live Q&A on TV via your server.js /api/ask route
+  // Live Q&A on TV via /api/ask
   bForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const q = bInput.value.trim();
@@ -613,12 +682,11 @@
     }
   });
 
-  // Smooth horizontal astronaut running loop across the bottom of the screen
   function moveLoop(now) {
     const dt = Math.min(0.05, (now - lastFrame) / 1000 || 0.016);
     lastFrame = now;
     if (running && !document.body.classList.contains('gx-tv-min')) {
-      const maxX = Math.max(80, window.innerWidth - 135);
+      const maxX = Math.max(80, window.innerWidth - 118);
       xPos += dir * 92 * dt;
       if (xPos >= maxX) { xPos = maxX; dir = -1; astroBtn.classList.add('facing-left'); }
       if (xPos <= 16) { xPos = 16; dir = 1; astroBtn.classList.remove('facing-left'); }
@@ -627,7 +695,6 @@
     requestAnimationFrame(moveLoop);
   }
 
-  // Start immediately on Andromeda (M31)
   showItem(0, false);
   requestAnimationFrame(moveLoop);
 })();

@@ -1,8 +1,48 @@
- let allLaunches = [];
+let allLaunches = [];
 let selectedAgency = 'All';
 let searchQuery = '';
 let latestISS = { latitude: '--', longitude: '--', altitude: '--', velocity: '--' };
 let activeModalItem = null;
+let detailModalA11y = null;
+
+// Shared UI hardening helpers (from gx-ui-utils.js with safe fallbacks)
+const GX = window.GalaxyX || {};
+const gxEsc = typeof GX.escapeHtml === 'function'
+  ? GX.escapeHtml
+  : (v) => String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+const gxSafeHttps = typeof GX.safeHttpsUrl === 'function'
+  ? GX.safeHttpsUrl
+  : (raw) => {
+      try {
+        const u = new URL(String(raw || '').trim());
+        return u.protocol === 'https:' ? u.toString() : '';
+      } catch {
+        return '';
+      }
+    };
+
+function gxSafeUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (s.startsWith('/') && !s.startsWith('//') && !s.startsWith('/\\')) return s;
+  return gxSafeHttps(s);
+}
+
+const GX_BADGE_STATUSES = new Set(['live', 'cached', 'stale', 'simulated', 'unavailable']);
+function gxSetSourceBadge(id, status, source) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const st = GX_BADGE_STATUSES.has(status) ? status : 'unavailable';
+  const label = source ? String(source) : 'unknown';
+  el.className = `badge gx-badge gx-badge-${st}`;
+  el.textContent = st.toUpperCase();
+  el.title = `Source: ${label}`;
+}
 
 // Live UTC Mission Clock
 function updateUtcClock() {
@@ -18,65 +58,145 @@ updateUtcClock();
 
 // 1. Load NASA APOD
 async function loadAPOD() {
+  const dateEl = document.getElementById('apodDate');
+  const titleEl = document.getElementById('apodTitle');
+  const descEl = document.getElementById('apodDesc');
+  const mediaEl = document.getElementById('apodMedia');
   try {
     const res = await fetch('/api/apod');
-    const data = await res.json();
-    document.getElementById('apodSource').textContent = (data.source || 'NASA').toUpperCase();
-    document.getElementById('apodDate').textContent = `${data.date || ''} • NASA`;
-    document.getElementById('apodTitle').textContent = data.title || 'Space Photo';
-    document.getElementById('apodDesc').textContent = data.explanation || '';
-    const mediaEl = document.getElementById('apodMedia');
-    if (data.media_type === 'video') {
-      mediaEl.innerHTML = `<iframe src="${data.url}" frameborder="0" allowfullscreen></iframe>`;
-    } else {
-      mediaEl.innerHTML = `<img src="${data.url}" alt="${data.title}" />`;
+    const data = await res.json().catch(() => null);
+    const status = (res.ok && data && data.status) ? data.status : 'unavailable';
+    gxSetSourceBadge('apodSource', status, data?.source || 'science.nasa.gov');
+
+    if (!data || status === 'unavailable') {
+      if (dateEl) dateEl.textContent = '';
+      if (titleEl) titleEl.textContent = 'Space photo unavailable right now.';
+      if (descEl) descEl.textContent = data?.error || 'Live NASA APOD data could not be loaded. Please try again shortly.';
+      if (mediaEl) {
+        mediaEl.textContent = '';
+        const p = document.createElement('p');
+        p.textContent = 'Media unavailable right now.';
+        mediaEl.appendChild(p);
+      }
+      return;
+    }
+
+    if (dateEl) dateEl.textContent = data.date ? `${data.date} \u2022 NASA` : 'NASA';
+    if (titleEl) titleEl.textContent = data.title || 'Space Photo';
+    if (descEl) descEl.textContent = data.explanation || '';
+
+    if (mediaEl) {
+      mediaEl.textContent = '';
+      const mediaUrl = gxSafeUrl(data.url);
+      if (!mediaUrl) {
+        const p = document.createElement('p');
+        p.textContent = 'Media unavailable right now.';
+        mediaEl.appendChild(p);
+      } else if (data.media_type === 'video') {
+        const iframe = document.createElement('iframe');
+        iframe.src = mediaUrl;
+        iframe.title = data.title || 'NASA Space Video';
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        iframe.allowFullscreen = true;
+        iframe.style.border = '0';
+        mediaEl.appendChild(iframe);
+      } else {
+        const img = document.createElement('img');
+        img.src = mediaUrl;
+        img.alt = data.title || 'Space Photo';
+        img.loading = 'lazy';
+        mediaEl.appendChild(img);
+      }
     }
   } catch (err) {
-    document.getElementById('apodTitle').textContent = 'Unable to load space photo.';
+    gxSetSourceBadge('apodSource', 'unavailable', 'science.nasa.gov');
+    if (dateEl) dateEl.textContent = '';
+    if (titleEl) titleEl.textContent = 'Unable to load space photo.';
+    if (descEl) descEl.textContent = '';
+    if (mediaEl) mediaEl.textContent = '';
   }
 }
 
 // 2. Load Live ISS Position (updates every 5 seconds)
 async function loadISS() {
+  const latEl = document.getElementById('issLat');
+  const lonEl = document.getElementById('issLon');
+  const altEl = document.getElementById('issAlt');
+  const velEl = document.getElementById('issVel');
   try {
     const res = await fetch('/api/iss');
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
+    const status = (res.ok && data && data.status) ? data.status : 'unavailable';
+    gxSetSourceBadge('issSource', status, data?.source || 'wheretheiss.at');
+
+    if (!data || status === 'unavailable' || data.latitude == null || data.longitude == null) {
+      latestISS = { latitude: '--', longitude: '--', altitude: '--', velocity: '--' };
+      if (latEl) latEl.textContent = '--';
+      if (lonEl) lonEl.textContent = '--';
+      if (altEl) altEl.textContent = '--';
+      if (velEl) velEl.textContent = '--';
+      return;
+    }
+
     latestISS = data;
-    document.getElementById('issLat').textContent = `${data.latitude}°`;
-    document.getElementById('issLon').textContent = `${data.longitude}°`;
-    document.getElementById('issAlt').textContent = data.altitude;
-    document.getElementById('issVel').textContent = Number(data.velocity).toLocaleString();
-    document.getElementById('issSource').textContent = (data.source || 'LIVE').toUpperCase();
+    const velNum = Number(data.velocity);
+    if (latEl) latEl.textContent = `${data.latitude}\u00b0`;
+    if (lonEl) lonEl.textContent = `${data.longitude}\u00b0`;
+    if (altEl) altEl.textContent = data.altitude ?? '--';
+    if (velEl) velEl.textContent = Number.isFinite(velNum) ? velNum.toLocaleString() : '--';
   } catch (err) {
     console.error('ISS fetch error:', err);
+    gxSetSourceBadge('issSource', 'unavailable', 'wheretheiss.at');
   }
 }
 
 // 3. Load Global Rocket Launches
 async function loadLaunches() {
+  const totalEl = document.getElementById('totalLaunches');
+  const agenciesEl = document.getElementById('totalAgencies');
+  const grid = document.getElementById('launchGrid');
   try {
     const res = await fetch('/api/launches');
-    const data = await res.json();
-    document.getElementById('launchSource').textContent = (data.source || 'LIVE').toUpperCase();
-    allLaunches = data.result || [];
+    const data = await res.json().catch(() => null);
+    const status = (res.ok && data && data.status) ? data.status : 'unavailable';
+    gxSetSourceBadge('launchSource', status, data?.source || 'launch-api');
 
-    const totalEl = document.getElementById('totalLaunches');
-    const agenciesEl = document.getElementById('totalAgencies');
-    if (totalEl) totalEl.textContent = allLaunches.length;
-    if (agenciesEl) {
-      const uniqueAgencies = new Set(allLaunches.map(l => l.provider?.name).filter(Boolean));
-      agenciesEl.textContent = uniqueAgencies.size;
+    if (!data || status === 'unavailable') {
+      allLaunches = [];
+      if (totalEl) totalEl.textContent = '0';
+      if (agenciesEl) agenciesEl.textContent = '0';
+      if (grid) {
+        grid.textContent = '';
+        const p = document.createElement('p');
+        p.textContent = 'Unable to load launches right now.';
+        grid.appendChild(p);
+      }
+      return;
     }
 
+    allLaunches = Array.isArray(data.result) ? data.result : [];
+    if (totalEl) totalEl.textContent = String(allLaunches.length);
+    if (agenciesEl) {
+      const uniqueAgencies = new Set(allLaunches.map((l) => l?.provider?.name).filter(Boolean));
+      agenciesEl.textContent = String(uniqueAgencies.size);
+    }
     renderLaunches();
   } catch (err) {
-    document.getElementById('launchGrid').innerHTML = '<p>Unable to load launches right now.</p>';
+    gxSetSourceBadge('launchSource', 'unavailable', 'launch-api');
+    if (grid) {
+      grid.textContent = '';
+      const p = document.createElement('p');
+      p.textContent = 'Unable to load launches right now.';
+      grid.appendChild(p);
+    }
   }
 }
 
 function formatCountdown(targetIso) {
   if (!targetIso) return 'TBD';
-  const diff = new Date(targetIso).getTime() - Date.now();
+  const targetMs = new Date(targetIso).getTime();
+  if (!Number.isFinite(targetMs)) return 'TBD';
+  const diff = targetMs - Date.now();
   if (diff <= 0) return 'LAUNCH WINDOW OPEN';
   const d = Math.floor(diff / (1000 * 60 * 60 * 24));
   const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
@@ -87,10 +207,12 @@ function formatCountdown(targetIso) {
 
 function renderLaunches() {
   const grid = document.getElementById('launchGrid');
+  if (!grid) return;
   const q = searchQuery.toLowerCase();
 
-  const filtered = allLaunches.filter(l => {
-    const provider = (l.provider?.name || '').toLowerCase();
+  const filtered = allLaunches.filter((l) => {
+    if (!l) return false;
+    const provider = String(l.provider?.name || '').toLowerCase();
     const matchesAgency = selectedAgency === 'All' || provider.includes(selectedAgency.toLowerCase());
     const haystack = `${l.name || ''} ${provider} ${l.vehicle?.name || ''} ${l.pad?.location?.name || ''} ${l.pad?.location?.country || ''}`.toLowerCase();
     const matchesSearch = !q || haystack.includes(q);
@@ -98,23 +220,26 @@ function renderLaunches() {
   });
 
   if (filtered.length === 0) {
-    grid.innerHTML = `<p style="color:#94a3b8;">No upcoming launches match your current filter or search.</p>`;
+    grid.innerHTML = '<p style="color:#94a3b8;">No upcoming launches match your current filter or search.</p>';
     return;
   }
 
-  grid.innerHTML = filtered.map(launch => {
+  grid.innerHTML = filtered.map((launch) => {
     const agency = launch.provider?.name || 'Global Agency';
+    const name = launch.name || 'Unnamed Mission';
     const vehicle = launch.vehicle?.name || 'Orbital Vehicle';
     const location = launch.pad?.location?.name || 'Launch Site TBD';
     const country = launch.pad?.location?.country || '';
-    const t0 = launch.t0 || launch.win_open;
+    const t0 = launch.t0 || launch.win_open || '';
+    const locText = country ? `${location}, ${country}` : location;
+    const cdText = typeof formatCountdown === 'function' ? formatCountdown(t0) : '--';
     return `
       <div class="launch-card">
-        <span class="launch-agency">${agency}</span>
-        <div class="launch-name">${launch.name}</div>
-        <div class="launch-meta">🚀 ${vehicle}</div>
-        <div class="launch-meta">📍 ${location}${country ? `, ${country}` : ''}</div>
-        <div class="countdown" data-t0="${t0 || ''}">${formatCountdown(t0)}</div>
+        <span class="launch-agency">${gxEsc(agency)}</span>
+        <div class="launch-name">${gxEsc(name)}</div>
+        <div class="launch-meta">\u{1F680} ${gxEsc(vehicle)}</div>
+        <div class="launch-meta">\u{1F4CD} ${gxEsc(locText)}</div>
+        <div class="countdown" data-t0="${gxEsc(t0)}">${gxEsc(cdText)}</div>
       </div>
     `;
   }).join('');
@@ -248,32 +373,80 @@ const modalClose = document.getElementById("modalClose");
 const askAiAboutPhotoBtn = document.getElementById("askAiAboutPhotoBtn");
 
 function openDetailModal(item) {
+  if (!item || !detailModal) return;
   activeModalItem = item;
-  if (!detailModal) return;
-  document.getElementById("modalMedia").innerHTML = `<img src="${item.img}" alt="${item.title}" />`;
-  document.getElementById("modalMission").textContent = item.mission;
-  document.getElementById("modalDistance").textContent = item.distance || "DEEP SPACE";
-  document.getElementById("modalStatus").textContent = item.status || "ACTIVE";
-  document.getElementById("modalTitle").textContent = item.title;
-  document.getElementById("modalDesc").textContent = item.desc;
-  document.getElementById("modalFacts").innerHTML = (item.facts || []).map(f => `<li>${f}</li>`).join("");
+
+  const mediaEl = document.getElementById("modalMedia");
+  if (mediaEl) {
+    mediaEl.textContent = "";
+    const imgUrl = gxSafeUrl(item.img);
+    if (imgUrl) {
+      const img = document.createElement("img");
+      img.src = imgUrl;
+      img.alt = item.title || "";
+      img.loading = "lazy";
+      mediaEl.appendChild(img);
+    }
+  }
+
+  const missionEl = document.getElementById("modalMission");
+  if (missionEl) missionEl.textContent = item.mission || "";
+  const distEl = document.getElementById("modalDistance");
+  if (distEl) distEl.textContent = item.distance || "DEEP SPACE";
+  const statusEl = document.getElementById("modalStatus");
+  if (statusEl) statusEl.textContent = item.status || "ACTIVE";
+  const titleEl = document.getElementById("modalTitle");
+  if (titleEl) titleEl.textContent = item.title || "";
+  const descEl = document.getElementById("modalDesc");
+  if (descEl) descEl.textContent = item.desc || "";
+
+  const factsEl = document.getElementById("modalFacts");
+  if (factsEl) {
+    factsEl.textContent = "";
+    const facts = Array.isArray(item.facts) ? item.facts : [];
+    facts.forEach((f) => {
+      const li = document.createElement("li");
+      li.textContent = String(f ?? "");
+      factsEl.appendChild(li);
+    });
+  }
 
   const videoBox = document.getElementById("modalVideoBox");
   if (videoBox) {
-    videoBox.innerHTML = item.embedUrl
-      ? `<iframe src="${item.embedUrl}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`
-      : `<p style="color:#94a3b8;padding:12px;">No embedded video available for this entry.</p>`;
+    videoBox.textContent = "";
+    const embedUrl = gxSafeHttps(item.embedUrl);
+    if (embedUrl) {
+      const iframe = document.createElement("iframe");
+      iframe.src = embedUrl;
+      iframe.title = item.title ? `${item.title} video` : "Mission video";
+      iframe.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture");
+      iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      iframe.allowFullscreen = true;
+      iframe.style.border = "0";
+      videoBox.appendChild(iframe);
+    } else {
+      const p = document.createElement("p");
+      p.style.color = "#94a3b8";
+      p.style.padding = "12px";
+      p.textContent = "No embedded video available for this entry.";
+      videoBox.appendChild(p);
+    }
   }
 
   detailModal.classList.add("active");
+  if (!detailModalA11y && typeof GX.bindDialogA11y === "function") {
+    detailModalA11y = GX.bindDialogA11y(detailModal, closeDetailModal);
+  }
+  if (detailModalA11y) detailModalA11y.open();
 }
 
 function closeDetailModal() {
   if (!detailModal) return;
   detailModal.classList.remove("active");
+  if (detailModalA11y) detailModalA11y.close();
   // Stop video playback when closing modal
   const videoBox = document.getElementById("modalVideoBox");
-  if (videoBox) videoBox.innerHTML = "";
+  if (videoBox) videoBox.textContent = "";
 }
 
 if (modalClose) modalClose.addEventListener("click", closeDetailModal);
@@ -291,18 +464,27 @@ function renderGallery(filter = "all") {
     ? spaceGalleryData
     : spaceGalleryData.filter(item => item.type === filter);
 
-  grid.innerHTML = filtered.map((item, idx) => `
+  grid.innerHTML = filtered.map((item, idx) => {
+    const imgUrl = gxSafeUrl(item?.img);
+    const title = item?.title || "Untitled";
+    const mission = item?.mission || "MISSION";
+    const desc = item?.desc || "";
+    const imgTag = imgUrl
+      ? `<img src="${gxEsc(imgUrl)}" alt="${gxEsc(title)}" loading="lazy" />`
+      : "";
+    return `
     <div class="gallery-card" data-index="${idx}">
       <div class="gallery-img-wrapper">
-        <span class="gallery-badge">${item.mission}</span>
-        <img src="${item.img}" alt="${item.title}" loading="lazy" />
+        <span class="gallery-badge">${gxEsc(mission)}</span>
+        ${imgTag}
       </div>
       <div class="gallery-info">
-        <h4 class="gallery-title">${item.title}</h4>
-        <p class="gallery-desc">${item.desc}</p>
+        <h4 class="gallery-title">${gxEsc(title)}</h4>
+        <p class="gallery-desc">${gxEsc(desc)}</p>
       </div>
     </div>
-  `).join("");
+  `;
+  }).join("");
 
   grid.querySelectorAll(".gallery-card").forEach((card, i) => {
     card.addEventListener("click", () => openDetailModal(filtered[i]));
@@ -335,7 +517,9 @@ const aiSendBtn = document.getElementById("aiSendBtn");
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;");
-      div.innerHTML = escaped.replace(/&lt;(\/?(?:strong|b|em)|br\s*\/?)&gt;/gi, "<$1>");
+    div.innerHTML = escaped
+      .replace(/&lt;(\/?)(strong|b|em)&gt;/gi, "<$1$2>")
+      .replace(/&lt;br\s*\/?&gt;/gi, "<br>");
     } else {
       div.textContent = safe;
     }
@@ -416,12 +600,12 @@ function getGalaxyAiReply(query) {
           mode: "kid"
         })
       });
-      const data = await res.json();
-      if (res.ok && data.answer) {
-        statusMsg.textContent = data.answer;
-      } else {
-        statusMsg.textContent = data.error || "Could not get an answer right now.";
-      }
+    const data = await res.json().catch(() => null);
+    if (res.ok && data && data.answer) {
+      statusMsg.textContent = data.answer;
+    } else {
+      statusMsg.textContent = data?.error || "Could not get an answer right now.";
+    }
     } catch {
       statusMsg.textContent = "Connection error reaching Galaxy X AI.";
     } finally {
@@ -430,8 +614,8 @@ function getGalaxyAiReply(query) {
     }
   }
 
-if (aiToggleBtn) aiToggleBtn.addEventListener("click", () => aiPanel.classList.toggle("open"));
-if (aiCloseBtn) aiCloseBtn.addEventListener("click", () => aiPanel.classList.remove("open"));
+if (aiToggleBtn && aiPanel) aiToggleBtn.addEventListener("click", () => aiPanel.classList.toggle("open"));
+if (aiCloseBtn && aiPanel) aiCloseBtn.addEventListener("click", () => aiPanel.classList.remove("open"));
 if (aiSendBtn) aiSendBtn.addEventListener("click", () => handleAiSend());
 if (aiInput) aiInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") handleAiSend();
@@ -440,7 +624,7 @@ if (aiInput) aiInput.addEventListener("keydown", (e) => {
 if (askAiAboutPhotoBtn) {
   askAiAboutPhotoBtn.addEventListener("click", () => {
     if (!activeModalItem) return;
-    aiPanel.classList.add("open");
+    if (aiPanel) aiPanel.classList.add("open");
     handleAiSend(`Tell me about ${activeModalItem.title}`);
   });
 }

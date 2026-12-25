@@ -325,14 +325,23 @@ const aiMessages = document.getElementById("aiMessages");
 const aiInput = document.getElementById("aiInput");
 const aiSendBtn = document.getElementById("aiSendBtn");
 
-function addAiMessage(text, sender = "bot") {
-  if (!aiMessages) return;
-  const div = document.createElement("div");
-  div.className = `ai-msg ${sender}`;
-  div.innerHTML = text;
-  aiMessages.appendChild(div);
-  aiMessages.scrollTop = aiMessages.scrollHeight;
-}
+ function addAiMessage(text, sender = "bot", allowBasicHtml = false) {
+    if (!aiMessages) return;
+    const div = document.createElement("div");
+    div.className = `ai-msg ${sender}`;
+    const safe = String(text ?? "");
+    if (allowBasicHtml) {
+      const escaped = safe
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      div.innerHTML = escaped.replace(/&lt;(\/?(?:strong|b|em)|br\s*\/?)&gt;/gi, "<$1>");
+    } else {
+      div.textContent = safe;
+    }
+    aiMessages.appendChild(div);
+    aiMessages.scrollTop = aiMessages.scrollHeight;
+  }
 
 function getGalaxyAiReply(query) {
   const q = query.toLowerCase();
@@ -363,15 +372,63 @@ function getGalaxyAiReply(query) {
   return `I'm tracking <strong>${allLaunches.length}</strong> upcoming launches and live ISS telemetry in Galaxy X. Try asking me: <em>"Where is the ISS?"</em>, <em>"What is the next launch?"</em>, or <em>"Tell me about the Crab Nebula"</em>!`;
 }
 
-function handleAiSend(customText) {
-  const text = (customText ?? aiInput.value).trim();
-  if (!text) return;
-  addAiMessage(text, "user");
-  if (!customText) aiInput.value = "";
-  setTimeout(() => {
-    addAiMessage(getGalaxyAiReply(text), "bot");
-  }, 250);
-}
+ async function handleAiSend(customText) {
+    if (aiSendBtn?.disabled) return;
+    const text = (customText ?? aiInput.value).trim();
+    if (!text) return;
+    addAiMessage(text, "user");
+    if (!customText && aiInput) aiInput.value = "";
+
+    const q = text.toLowerCase();
+    const asksLiveData =
+      /\biss\b/i.test(q) ||
+      q.includes("space station") ||
+      q.includes("next launch") ||
+      q.includes("upcoming launch");
+
+    if (asksLiveData) {
+      const localReply = getGalaxyAiReply(text);
+      if (!/^I['’]m tracking/i.test(localReply)) {
+        setTimeout(() => {
+          addAiMessage(localReply, "bot", true);
+        }, 200);
+        return;
+      }
+    }
+
+    const statusMsg = document.createElement("div");
+    statusMsg.className = "ai-msg bot";
+    statusMsg.textContent = "Checking Galaxy X AI...";
+    if (aiMessages) {
+      aiMessages.appendChild(statusMsg);
+      aiMessages.scrollTop = aiMessages.scrollHeight;
+    }
+    if (aiSendBtn) aiSendBtn.disabled = true;
+
+    try {
+      const res = await fetch("/api/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          object: "Space Dashboard",
+          type: "General Space",
+          question: text,
+          mode: "kid"
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.answer) {
+        statusMsg.textContent = data.answer;
+      } else {
+        statusMsg.textContent = data.error || "Could not get an answer right now.";
+      }
+    } catch {
+      statusMsg.textContent = "Connection error reaching Galaxy X AI.";
+    } finally {
+      if (aiSendBtn) aiSendBtn.disabled = false;
+      if (aiMessages) aiMessages.scrollTop = aiMessages.scrollHeight;
+    }
+  }
 
 if (aiToggleBtn) aiToggleBtn.addEventListener("click", () => aiPanel.classList.toggle("open"));
 if (aiCloseBtn) aiCloseBtn.addEventListener("click", () => aiPanel.classList.remove("open"));

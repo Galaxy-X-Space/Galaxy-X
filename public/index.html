@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Galaxy X — Global Space Command Center</title>
 <link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="gx-polish.css" />
   <link rel="manifest" href="/manifest.json" />
   <meta name="theme-color" content="#050b14" />
 </head>
@@ -142,7 +143,6 @@
         <h2>Global Live Rocket Launch Tracker</h2>
         <span class="badge" id="launchSource">UPCOMING</span>
       </div>
-      <div class="launch-grid" id="launchGrid">
         <div class="search-wrap">
   <input
     type="text"
@@ -150,34 +150,11 @@
     placeholder="Search missions, rockets, or countries (e.g., Falcon, India, Ariane)..."
   />
 </div>
+      <div class="launch-grid" id="launchGrid">
         <p>Loading global launch manifest...</p>
       </div>
     </section>
   </main>
-<!-- Mission Detail & Video Popup Modal -->
-<div class="modal-overlay" id="detailModal">
-  <div class="modal-content">
-    <button class="modal-close" id="modalClose">&times;</button>
-    <div class="modal-media" id="modalMedia"></div>
-    <div class="modal-body">
-      <div class="modal-badges">
-        <span class="badge" id="modalMission">MISSION</span>
-        <span class="badge live-badge" id="modalDistance">DISTANCE</span>
-      </div>
-      <h2 id="modalTitle">Title</h2>
-      <p class="modal-desc" id="modalDesc">Description</p>
-      <div class="modal-facts">
-        <h4>Key Mission Facts</h4>
-        <ul id="modalFacts"></ul>
-      </div>
-      <div class="modal-actions">
-        <a href="#" target="_blank" rel="noopener noreferrer" class="stream-btn" id="modalVideoBtn">
-          ▶ Watch Related Space Video
-        </a>
-      </div>
-    </div>
-  </div>
-</div>
 <!-- Mission Detail & In-App Video Popup Modal -->
 <div class="modal-overlay" id="detailModal">
   <div class="modal-content">
@@ -304,6 +281,7 @@
     modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
   })();
 </script>
+  <script src="gx-ui-utils.js"></script>
   <script src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

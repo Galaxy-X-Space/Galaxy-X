@@ -60,7 +60,7 @@ const ALLOWED_ORIGINS = new Set(
 app.use(
   helmet({
     contentSecurityPolicy: {
-      reportOnly: true,
+      reportOnly: false,
       directives: {
         defaultSrc: ["'self'"],
         scriptSrc: skyImportMapHash ? ["'self'", skyImportMapHash] : ["'self'"],

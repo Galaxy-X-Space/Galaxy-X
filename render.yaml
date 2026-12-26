@@ -1,0 +1,18 @@
+# Validate with: render blueprints validate render.yaml
+# Match "name" to your existing Render service name before linking this Blueprint.
+services:
+  - type: web
+    name: galaxy-x
+    runtime: node
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    previews:
+      generation: manual
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite

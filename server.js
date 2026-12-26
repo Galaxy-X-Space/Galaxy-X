@@ -5,6 +5,17 @@ const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 const path = require('path');
 const { getKnowledgeReply, formatKnowledgeContext } = require('./ai-knowledge');
+const { GoogleGenAI } = require('@google/genai');
+
+let cachedGenAiClient = null;
+let cachedGenAiKey = '';
+function getGenAiClient(apiKey) {
+  if (!cachedGenAiClient || cachedGenAiKey !== apiKey) {
+    cachedGenAiClient = new GoogleGenAI({ apiKey });
+    cachedGenAiKey = apiKey;
+  }
+  return cachedGenAiClient;
+}
 const {
   apiEnvelope,
   createTimedCache,
@@ -384,40 +395,31 @@ app.post('/api/ask', async (req, res) => {
     const contextBlock = knowledgeContext
       ? `\nVerified Galaxy X reference notes:\n${knowledgeContext}\n`
       : '';
-    const prompt = `${styleGuide}\nTopic: ${objectName} (${objectType}).${contextBlock}\nQuestion: ${question}`;
-
-    const apiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    const ai = getGenAiClient(key);
+    const interaction = await ai.interactions.create(
       {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': key
-        },
-        signal: AbortSignal.timeout(30000),
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }]
-        })
-      }
+        model,
+        system_instruction: `${styleGuide}${contextBlock}`,
+        input: `Topic: ${objectName} (${objectType})\nQuestion: ${question}`,
+        store: false
+      },
+      { timeout_ms: 30000 }
     );
 
-    if (!apiRes.ok) {
-      console.error('Gemini API error:', apiRes.status, model);
+    const hasErrors = Array.isArray(interaction?.errors) && interaction.errors.length > 0;
+    if (hasErrors || (interaction?.status && interaction.status !== 'completed')) {
+      console.error('Gemini interaction status:', interaction?.status, model, interaction?.errors);
       if (localReply) {
         return res.json({ answer: localReply, source: 'knowledge' });
       }
       return res.status(502).json({
-        error: `AI service returned error ${apiRes.status}. Check Render GEMINI_MODEL and GEMINI_API_KEY.`
+        error: `AI service returned status ${interaction?.status || 'error'}. Check Render GEMINI_MODEL and GEMINI_API_KEY.`
       });
     }
 
-    const data = await apiRes.json();
-    const parts = data?.candidates?.[0]?.content?.parts || [];
-    const answer = parts
-      .filter((p) => !p.thought && typeof p.text === 'string')
-      .map((p) => p.text)
-      .join('\n')
-      .trim();
+    const answer = typeof interaction?.output_text === 'string'
+      ? interaction.output_text.trim()
+      : '';
 
     if (!answer) {
       if (localReply) {
@@ -428,12 +430,16 @@ app.post('/api/ask', async (req, res) => {
 
     return res.json({ answer, source: 'gemini' });
   } catch (err) {
-    console.error('Gemini request failed:', err?.name, err?.message);
+    const status = Number(err?.status || err?.statusCode || 0);
+    console.error('Gemini request failed:', status || err?.name, model, err?.message);
     if (localReply) {
       return res.json({ answer: localReply, source: 'knowledge' });
     }
-    const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
-    return res.status(504).json({
+    const isTimeout =
+      err?.name === 'TimeoutError' ||
+      err?.name === 'AbortError' ||
+      /timeout|timed out|aborted/i.test(String(err?.message || ''));
+    return res.status(isTimeout ? 504 : 502).json({
       error: isTimeout
         ? 'AI took too long to reply (30s). Please try again.'
         : 'Could not reach AI service right now.'

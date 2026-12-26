@@ -4,7 +4,7 @@ services:
   - type: web
     name: galaxy-x
     runtime: node
-    buildCommand: npm ci
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     previews:

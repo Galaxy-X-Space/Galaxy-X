@@ -4,6 +4,22 @@ const cors = require('cors');
 const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+
+function getSkyImportMapHash() {
+  try {
+    const skyHtml = fs.readFileSync(path.join(__dirname, 'public', 'sky.html'), 'utf8');
+    const match = skyHtml.match(/<script\s+type=["']importmap["']>([\s\S]*?)<\/script>/i);
+    if (!match) return null;
+    const normalized = match[1].replace(/\r\n/g, '\n');
+    const digest = crypto.createHash('sha256').update(normalized, 'utf8').digest('base64');
+    return `'sha256-${digest}'`;
+  } catch {
+    return null;
+  }
+}
+const skyImportMapHash = getSkyImportMapHash();
 const { getKnowledgeReply, formatKnowledgeContext } = require('./ai-knowledge');
 const { GoogleGenAI } = require('@google/genai');
 
@@ -47,7 +63,7 @@ app.use(
       reportOnly: true,
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: skyImportMapHash ? ["'self'", skyImportMapHash] : ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],

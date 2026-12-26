@@ -61,7 +61,7 @@ waitGX().then((GX) => {
     plane.rotation.x = -Math.PI / 2;
     grp.add(plane);
     const core = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: sunGlowTex, color: cCore, transparent: true, opacity: 0.75,
+      map: sunGlowTex, color: (typeof cCore === 'string' ? cCore.replace(/^rgba\(\s*(\d+\s*,\s*\d+\s*,\s*\d+)\s*,[^)]+\)$/i, 'rgb($1)') : cCore), transparent: true, opacity: 0.75,
       blending: THREE.AdditiveBlending, depthWrite: false
     }));
     core.scale.set(radius * 0.72, radius * 0.72, 1);

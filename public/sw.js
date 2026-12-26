@@ -1,4 +1,4 @@
- const CACHE_NAME = 'galaxy-x-static-v3';
+ const CACHE_NAME = 'galaxy-x-static-v4';
 const CORE_ASSETS = [
   '/',
   '/index.html',

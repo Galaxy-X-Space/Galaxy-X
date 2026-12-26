@@ -77,7 +77,6 @@
   const iframe = document.createElement('iframe');
   iframe.title = 'Galaxy X Live Space Stream';
   iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
-  iframe.allowFullscreen = true;
   iframe.referrerPolicy = 'strict-origin-when-cross-origin';
   frameWrap.appendChild(iframe);
 

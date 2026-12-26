@@ -75,17 +75,79 @@ img, video, iframe, canvas {
     bottom: 72px !important;
   }
 
-  .gallery-grid, .launch-grid, #launchGrid {
+  /* Collapse 2-column and wide card grids on phones (fixes .grid-two overflow) */
+  .grid-two, .gallery-grid, .launch-grid, #launchGrid {
     grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px;
+  }
+  .grid-two > *, .launch-grid > *, #launchGrid > *, .gallery-grid > *, .stats-strip > * {
+    min-width: 0;
+  }
+  .stats-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
+  }
+  .stream-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  /* Keep padding tight and respect phone notches / gesture bars */
+  body {
+    font-size: 14px;
+    overflow-wrap: break-word;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  header, .header, main {
+    box-sizing: border-box;
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+
+  /* Prevent mobile auto-zoom on inputs and improve tap targets */
+  input, select, textarea {
+    font-size: 16px;
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+  button, .gal-btn {
+    min-height: 42px;
+  }
+
+  /* Fit embedded media, detail modal, and AI panel cleanly on phones */
+  img, iframe, video {
+    max-width: 100%;
+  }
+  #apodMedia iframe, #modalVideoBox iframe {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+  #detailModal {
+    padding: 12px;
+    overflow-y: auto;
+    box-sizing: border-box;
+  }
+  #detailModal > div {
+    width: 100%;
+    max-width: 100%;
+    max-height: 90dvh;
+    overflow-y: auto;
+    box-sizing: border-box;
+  }
+  #aiPanel, .ai-panel {
+    right: max(8px, env(safe-area-inset-right)) !important;
+    bottom: calc(72px + env(safe-area-inset-bottom)) !important;
+    box-sizing: border-box;
   }
 }
 
 @media (max-width: 360px) {
-  body {
-    font-size: 14px;
+  .stats-strip {
+    grid-template-columns: minmax(0, 1fr) !important;
   }
-  button, a, input {
-    min-height: 40px;
+  button, .gal-btn, input {
+    min-height: 44px;
   }
 }
 

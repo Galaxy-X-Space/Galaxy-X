@@ -667,7 +667,7 @@ let idx = 0;
     bText.textContent = `Checking live space feeds about "${q}"...`;
     setTalking(true);
     try {
-      const res = await fetch('/api/ask', {
+      const res = await fetch((window.gxApiUrl ? window.gxApiUrl('/api/ask') : '/api/ask'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ object: item.label, type: item.tag, question: q, mode })

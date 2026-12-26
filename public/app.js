@@ -63,7 +63,7 @@ async function loadAPOD() {
   const descEl = document.getElementById('apodDesc');
   const mediaEl = document.getElementById('apodMedia');
   try {
-    const res = await fetch('/api/apod');
+    const res = await fetch((window.gxApiUrl ? window.gxApiUrl('/api/apod') : '/api/apod'));
     const data = await res.json().catch(() => null);
     const status = (res.ok && data && data.status) ? data.status : 'unavailable';
     gxSetSourceBadge('apodSource', status, data?.source || 'science.nasa.gov');
@@ -124,7 +124,7 @@ async function loadISS() {
   const altEl = document.getElementById('issAlt');
   const velEl = document.getElementById('issVel');
   try {
-    const res = await fetch('/api/iss');
+    const res = await fetch((window.gxApiUrl ? window.gxApiUrl('/api/iss') : '/api/iss'));
     const data = await res.json().catch(() => null);
     const status = (res.ok && data && data.status) ? data.status : 'unavailable';
     gxSetSourceBadge('issSource', status, data?.source || 'wheretheiss.at');
@@ -156,7 +156,7 @@ async function loadLaunches() {
   const agenciesEl = document.getElementById('totalAgencies');
   const grid = document.getElementById('launchGrid');
   try {
-    const res = await fetch('/api/launches');
+    const res = await fetch((window.gxApiUrl ? window.gxApiUrl('/api/launches') : '/api/launches'));
     const data = await res.json().catch(() => null);
     const status = (res.ok && data && data.status) ? data.status : 'unavailable';
     gxSetSourceBadge('launchSource', status, data?.source || 'launch-api');
@@ -590,7 +590,7 @@ function getGalaxyAiReply(query) {
     if (aiSendBtn) aiSendBtn.disabled = true;
 
     try {
-      const res = await fetch("/api/ask", {
+      const res = await fetch((window.gxApiUrl ? window.gxApiUrl('/api/ask') : '/api/ask'), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

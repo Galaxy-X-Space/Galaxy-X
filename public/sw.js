@@ -1,4 +1,4 @@
- const CACHE_NAME = 'galaxy-x-static-v4';
+ const CACHE_NAME = 'galaxy-x-static-v5';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -6,6 +6,7 @@ const CORE_ASSETS = [
   '/style.css',
   '/gx-polish.css',
   '/gx-ui-utils.js',
+  '/gx-api-base.js',
   '/app.js',
   '/dash-live-video.js',
   '/index-viewer.js',

@@ -55,7 +55,7 @@ waitGX().then((GX) => {
 
     async function pollISS() {
       try {
-        const resp = await fetch("/api/iss", { cache: "no-store" });
+        const resp = await fetch((window.gxApiUrl ? window.gxApiUrl('/api/iss') : '/api/iss'), { cache: "no-store" });
         if (!resp.ok) throw new Error("No /api/iss");
         const j = await resp.json();
         const lat = Number(j.latitude ?? j.lat ?? j.iss_position?.latitude);
@@ -100,7 +100,7 @@ waitGX().then((GX) => {
       input.value = "";
       aiText.textContent = "Thinking through deep space…";
       try {
-        const res = await fetch("/api/ask", {
+        const res = await fetch((window.gxApiUrl ? window.gxApiUrl('/api/ask') : '/api/ask'), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ object: d.name, type: d.type, question: q })

@@ -1,4 +1,4 @@
- const CACHE_NAME = 'galaxy-x-static-v2';
+ const CACHE_NAME = 'galaxy-x-static-v3';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -7,6 +7,20 @@ const CORE_ASSETS = [
   '/gx-polish.css',
   '/gx-ui-utils.js',
   '/app.js',
+  '/dash-live-video.js',
+  '/index-viewer.js',
+  '/sw-register.js',
+  '/theme-init.js',
+  '/sky-ai-host.js',
+  '/sky-audio.js',
+  '/sky-fx.js',
+  '/sky-galaxies.js',
+  '/sky-live.js',
+  '/sky-main.js',
+  '/sky-real.js',
+  '/sky-sim.js',
+  '/sky-tour.js',
+  '/vendor/three-bundle.js',
   '/manifest.json',
   '/logo.png'
 ];

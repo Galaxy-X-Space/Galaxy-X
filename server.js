@@ -97,7 +97,27 @@ const limiter = rateLimit({
 });
 app.use('/api/', limiter);
 
-app.use(express.static(path.join(__dirname, 'public')));
+const publicDir = path.join(__dirname, 'public');
+const mobileDir = path.join(__dirname, 'mobile');
+const publicStatic = express.static(publicDir);
+const mobileStatic = express.static(mobileDir);
+
+function isMobileRequest(req) {
+  const ua = String(req.headers['user-agent'] || '');
+  return /Android|webOS|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+}
+
+// Direct preview links you can open on any screen: /mobile and /pc
+app.use('/mobile', mobileStatic);
+app.use('/pc', publicStatic);
+
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api/')) return next();
+  res.vary('User-Agent');
+  return isMobileRequest(req)
+    ? mobileStatic(req, res, next)
+    : publicStatic(req, res, next);
+});
 app.get('/api/health', (req, res) => {
   res.json(
     apiEnvelope({

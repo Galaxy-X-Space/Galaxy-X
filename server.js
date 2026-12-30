@@ -7,28 +7,35 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 
-function getSkyImportMapHashes() {
+function getInlineScriptHashes() {
   const candidates = [
+    path.join(__dirname, 'public', 'index.html'),
     path.join(__dirname, 'public', 'sky.html'),
+    path.join(__dirname, 'mobile', 'index.html'),
     path.join(__dirname, 'mobile', 'sky.html')
   ];
   const hashes = new Set();
+  const inlineScriptRe = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+
   for (const filePath of candidates) {
     try {
-      const skyHtml = fs.readFileSync(filePath, 'utf8');
-      const match = skyHtml.match(/<script\s+type=["']importmap["']>([\s\S]*?)<\/script>/i);
-      if (!match) continue;
-      const normalized = match[1].replace(/\r\n/g, '\n');
-      const digest = crypto.createHash('sha256').update(normalized, 'utf8').digest('base64');
-      hashes.add(`'sha256-${digest}'`);
+      const html = fs.readFileSync(filePath, 'utf8');
+      let match;
+      while ((match = inlineScriptRe.exec(html)) !== null) {
+        const content = match[1];
+        if (!content) continue;
+        const normalized = content.replace(/\r\n/g, '\n');
+        const digest = crypto.createHash('sha256').update(normalized, 'utf8').digest('base64');
+        hashes.add(`'sha256-${digest}'`);
+      }
     } catch {
-      // Skip if file does not exist
+      // Skip missing HTML files
     }
   }
   return Array.from(hashes);
 }
 
-const skyImportMapHashes = getSkyImportMapHashes();
+const inlineScriptHashes = getInlineScriptHashes();
 const { getKnowledgeReply, formatKnowledgeContext } = require('./ai-knowledge');
 const { GoogleGenAI } = require('@google/genai');
 
@@ -90,12 +97,13 @@ app.use(
       reportOnly: false,
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", ...skyImportMapHashes],
+        scriptSrc: ["'self'", 'https://cdn.jsdelivr.net', ...inlineScriptHashes],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
         connectSrc: [
           "'self'",
+          'https://cdn.jsdelivr.net',
           'https://api.wheretheiss.at',
           'https://images-api.nasa.gov',
           'https://science.nasa.gov',
@@ -136,13 +144,15 @@ const publicDir = path.join(__dirname, 'public');
 const mobileDir = path.join(__dirname, 'mobile');
 const publicStatic = express.static(publicDir);
 const mobileStatic = express.static(mobileDir);
+const vendorStatic = express.static(path.join(publicDir, 'vendor'));
 
 function isMobileRequest(req) {
   const ua = String(req.headers['user-agent'] || '');
   return /Android|webOS|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
 }
 
-// Direct preview links you can open on any screen: /mobile and /pc
+// Shared vendor bundle + direct preview links for any screen: /mobile and /pc
+app.use('/vendor', vendorStatic);
 app.use('/mobile', mobileStatic);
 app.use('/pc', publicStatic);
 
@@ -405,7 +415,7 @@ app.get('/api/iss', async (req, res) => {
 
 // 4. James Webb Space Telescope (JWST) API with 30-min Cache
 let jwstCache = { data: null, timestamp: 0 };
-const JWST_CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
+const JWST_CACHE_DURATION = 30 * 60 * 1000;
 
 app.get('/api/jwst', async (req, res) => {
   const apiKey = process.env.JWST_API_KEY;
@@ -416,7 +426,6 @@ app.get('/api/jwst', async (req, res) => {
     });
   }
 
-  // Return cached data if less than 30 minutes old
   if (jwstCache.data && Date.now() - jwstCache.timestamp < JWST_CACHE_DURATION) {
     return res.json({ ...jwstCache.data, cached: true });
   }
@@ -434,7 +443,7 @@ app.get('/api/jwst', async (req, res) => {
   }
 });
 
-// Rate-limited AI Q&A route (keeps API key strictly server-side in .env / Render)
+// 5. Rate-limited AI Q&A route (keeps API key strictly server-side in .env / Render)
 const askHits = new Map();
 app.post('/api/ask', async (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || 'local';

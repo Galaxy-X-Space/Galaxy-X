@@ -1,4 +1,4 @@
- const CACHE_NAME = 'galaxy-x-mobile-v2';
+ const CACHE_NAME = 'galaxy-x-mobile-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,15 @@ const CORE_ASSETS = [
   './gx-polish.css',
   './gx-ui-utils.js',
   './app.js',
+  './dash-live-video.js',
+  './sky-galaxies.js',
+  './sky-fx.js',
+  './sky-sim.js',
+  './sky-audio.js',
+  './sky-tour.js',
+  './sky-live.js',
+  './sky-real.js',
+  './sky-ai-host.js',
   './manifest.json',
   './logo.png'
 ];

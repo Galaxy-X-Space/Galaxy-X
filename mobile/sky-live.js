@@ -88,7 +88,7 @@ waitGX().then((GX) => {
   if (aiBox && aiText) {
     const form = document.createElement("form");
     form.style.cssText = "display:flex;gap:5px;margin-top:8px;";
-    form.innerHTML = `<input id="aiCustomQ" type="text" maxlength="240" placeholder="Ask anything about this..." style="flex:1;padding:6px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:0.78rem;outline:none;" /><button class="btn btn-primary" type="submit" style="padding:5px 10px;">Ask</button>`;
+    form.innerHTML = `<input id="aiCustomQ" type="text" maxlength="240" placeholder="Ask anything about this..." style="flex:1;padding:6px 9px;border-radius:8px;border:1px solid var(--border);background:var(--btn-bg, rgba(255,255,255,0.08));color:var(--text);font-size:0.78rem;outline:none;" /><button class="btn btn-primary" type="submit" style="padding:5px 10px;">Ask</button>`;
     aiBox.appendChild(form);
     const input = form.querySelector("#aiCustomQ");
 

@@ -2,148 +2,74 @@
   if (window.__gxRealLoaded) return;
   window.__gxRealLoaded = true;
 
-  // 1. Deep velvet-black space grading + crisp telemetry pills matching Universal Space View
+  // 1. Zero-overhead crisp telemetry pills (no GPU-killing canvas filter, 2D star loop, or label backdrop-filter)
   const css = document.createElement('style');
   css.textContent = `
     body { background: #010308 !important; }
-    canvas:not(#gx-real-stars) {
-      filter: contrast(1.07) brightness(1.03) saturate(1.08);
-    }
-    #gx-real-stars {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      pointer-events: none;
-      z-index: 2;
-      mix-blend-mode: screen;
-      opacity: 0.34;
-    }
-    #gx-real-vignette {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 3;
-      background: radial-gradient(circle at 50% 48%, rgba(0,0,0,0) 60%, rgba(1,3,10,0.46) 100%);
-    }
     .space-label {
-      padding: 3px 8px !important;
+      padding: 3px 7px !important;
       border-radius: 6px !important;
-      font-size: 0.64rem !important;
+      font-size: 0.62rem !important;
       font-weight: 600 !important;
-      letter-spacing: 0.055em !important;
+      letter-spacing: 0.05em !important;
       text-transform: uppercase;
       color: rgba(235, 244, 255, 0.96) !important;
-      background: rgba(6, 13, 26, 0.66) !important;
-      border: 1px solid rgba(148, 197, 255, 0.28) !important;
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
-      transform: translate(-50%, -152%) !important;
+      background: rgba(6, 13, 26, 0.80) !important;
+      border: 1px solid rgba(148, 197, 255, 0.30) !important;
+      transform: translate3d(-50%, -152%, 0) !important;
+      contain: layout style;
     }
     .space-label:hover {
-      border-color: rgba(56, 189, 248, 0.85) !important;
+      border-color: rgba(56, 189, 248, 0.88) !important;
       color: #7dd3fc !important;
-      background: rgba(8, 22, 46, 0.88) !important;
+      background: rgba(8, 22, 46, 0.92) !important;
     }
     .space-label.sun-lbl {
-      border-color: rgba(251, 191, 36, 0.55) !important;
+      border-color: rgba(251, 191, 36, 0.58) !important;
       color: #fef3c7 !important;
-      background: rgba(34, 18, 4, 0.68) !important;
+      background: rgba(34, 18, 4, 0.82) !important;
     }
     .space-label.gal {
-      border-color: rgba(125, 211, 252, 0.42) !important;
+      border-color: rgba(125, 211, 252, 0.44) !important;
       color: #bae6fd !important;
     }
     .space-label.bh {
-      border-color: rgba(245, 158, 11, 0.55) !important;
+      border-color: rgba(245, 158, 11, 0.58) !important;
       color: #fcd34d !important;
     }
     .space-label.gx-subtle-lbl {
-      font-size: 0.58rem !important;
-      opacity: 0.82;
-      background: rgba(6, 12, 24, 0.50) !important;
-      border-color: rgba(148, 197, 255, 0.20) !important;
+      font-size: 0.56rem !important;
+      opacity: 0.84;
+      background: rgba(6, 12, 24, 0.68) !important;
+      border-color: rgba(148, 197, 255, 0.22) !important;
     }
     @media (max-width: 640px) {
       .space-label {
-        font-size: 0.56rem !important;
-        padding: 2px 6px !important;
+        font-size: 0.54rem !important;
+        padding: 2px 5px !important;
       }
     }
   `;
   document.head.appendChild(css);
 
-  // Subtle pinpoint foreground star shimmer
-  const starCanvas = document.createElement('canvas');
-  starCanvas.id = 'gx-real-stars';
-  const vignette = document.createElement('div');
-  vignette.id = 'gx-real-vignette';
-  document.body.append(starCanvas, vignette);
-
-  const sCtx = starCanvas.getContext('2d');
-  const starColors = ['#cfe2ff', '#eef4ff', '#ffffff', '#fff4d6', '#ffd2a1'];
-  let stars = [];
-
-  function buildStars() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    starCanvas.width = Math.floor(w * dpr);
-    starCanvas.height = Math.floor(h * dpr);
-    sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const count = Math.min(240, Math.floor((w * h) / 5600));
-    stars = Array.from({ length: count }, () => ({
-      x: Math.random() * w,
-      y: Math.random() * h,
-      r: Math.random() < 0.9 ? 0.45 + Math.random() * 0.55 : 1.0 + Math.random() * 0.75,
-      a: 0.22 + Math.random() * 0.52,
-      tw: 0.6 + Math.random() * 1.9,
-      ph: Math.random() * Math.PI * 2,
-      c: starColors[Math.floor(Math.random() * starColors.length)]
-    }));
-  }
-
-  function drawStars(t) {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    sCtx.clearRect(0, 0, w, h);
-    const sec = t * 0.001;
-    for (let i = 0; i < stars.length; i++) {
-      const s = stars[i];
-      sCtx.globalAlpha = s.a * (0.74 + 0.26 * Math.sin(sec * s.tw + s.ph));
-      sCtx.fillStyle = s.c;
-      sCtx.beginPath();
-      sCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      sCtx.fill();
-    }
-    sCtx.globalAlpha = 1;
-    requestAnimationFrame(drawStars);
-  }
-
-  buildStars();
-  window.addEventListener('resize', buildStars);
-  requestAnimationFrame(drawStars);
-
-  // 2. Wait for window.GX to finish initializing in sky.html
+  // 2. Wait for window.GX from sky.html
   function waitForGX(cb, tries = 0) {
     const gx = window.GX;
     if (gx && gx.THREE && gx.scene && gx.solarGroup && Array.isArray(gx.planets) && gx.planets.length >= 8) {
       cb(gx);
     } else if (tries < 120) {
-      setTimeout(() => waitForGX(cb, tries + 1), 60);
+      setTimeout(() => waitForGX(cb, tries + 1), 50);
     }
   }
 
   waitForGX((GX) => {
     const {
       THREE, scene, camera, renderer, controls,
-      solarGroup, universeGroup, sunMesh, planets,
+      solarGroup, galaxyGroup, universeGroup, sunMesh, planets, mwSpiral,
       starSpriteTex, sunGlowTex, registerItem, rng, labelItems, labelsLayer
     } = GX;
 
-    const isMobile = window.innerWidth < 700;
+    const isMobile = window.innerWidth < 820 || (navigator.maxTouchPoints || 0) > 0;
     const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
     const clampByte = (n) => (n < 0 ? 0 : n > 255 ? 255 : n | 0);
     const mix = (a, b, t) => a + (b - a) * t;
@@ -176,132 +102,207 @@
       return val / norm;
     }
 
-    // ---- A. Photorealistic Lighting & Filmic Exposure ----
+    // ---- A. Smooth Touch Controls & Filmic Lighting ----
     try {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.18;
+      renderer.toneMappingExposure = 1.22;
       if (scene.background && typeof scene.background.setHex === 'function') {
         scene.background.setHex(0x010308);
       }
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.085;
+      controls.rotateSpeed = isMobile ? 0.78 : 0.9;
+      controls.zoomSpeed = isMobile ? 0.85 : 1.0;
+
       scene.children.forEach((obj) => {
         if (obj.isHemisphereLight) {
-          obj.intensity = 0.55;
+          obj.intensity = 0.58;
         } else if (obj.isPointLight) {
           obj.intensity = 5.4;
           obj.color.setHex(0xfff2d6);
         }
       });
+
+      // Trim heavy mobile overdraw on background ambient clouds & star point clouds
+      if (isMobile) {
+        scene.children.forEach((obj) => {
+          // Hide the two 36-sprite ambient nebula groups (pre-baked Milky Way dome handles nebulae with zero overdraw)
+          if (obj.isGroup && obj !== solarGroup && obj !== galaxyGroup && obj !== universeGroup) {
+            obj.visible = false;
+          }
+          // Trim 6000-star Points draw range on mobile (sky dome already renders crisp stars)
+          if (obj.isPoints && obj.geometry?.attributes?.position?.count >= 5000) {
+            obj.geometry.setDrawRange(0, 2200);
+            if (obj.material) obj.material.size = 38;
+          }
+        });
+        if (mwSpiral && mwSpiral.children[0]?.geometry?.attributes?.position?.count > 10000) {
+          mwSpiral.children[0].geometry.setDrawRange(0, 9500);
+        }
+      }
     } catch {}
 
-    // ---- B. Astrophotography Milky Way + Great Rift Dust Sky Dome ----
-    try {
-      const skyDome = scene.children.find(
-        (c) => c.isMesh && c.geometry?.parameters?.radius > 10000 && c.material?.isShaderMaterial
-      );
-      if (skyDome) {
-        skyDome.material = new THREE.ShaderMaterial({
-          side: THREE.BackSide,
-          depthWrite: false,
-          vertexShader: `
-            varying vec3 vDir;
-            void main() {
-              vDir = normalize(position);
-              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-            }
-          `,
-          fragmentShader: `
-            varying vec3 vDir;
-            float h3(vec3 p) {
-              p = fract(p * 0.3183099 + 0.1);
-              p *= 17.0;
-              return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-            }
-            float n3(vec3 x) {
-              vec3 i = floor(x), f = fract(x);
-              f = f * f * (3.0 - 2.0 * f);
-              return mix(
-                mix(mix(h3(i + vec3(0,0,0)), h3(i + vec3(1,0,0)), f.x),
-                    mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
-                mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x),
-                    mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y),
-                f.z
-              );
-            }
-            float fbm5(vec3 p) {
-              float v = 0.0, a = 0.5;
-              for (int i = 0; i < 5; i++) {
-                v += a * n3(p);
-                p = p * 2.05 + vec3(1.7, -1.2, 0.9);
-                a *= 0.5;
-              }
-              return v;
-            }
-            void main() {
-              vec3 d = normalize(vDir);
-              vec3 col = vec3(0.006, 0.011, 0.024);
+    // ---- B. Pre-Baked Photorealistic Milky Way Sky Dome (1 texture fetch/px = 60 FPS on mobile!) ----
+    function makeMilkyWayDomeTex() {
+      const w = isMobile ? 1024 : 2048;
+      const h = isMobile ? 512 : 1024;
+      const r = rng(202612);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
 
-              // Diagonal Milky Way plane sweeping lower-left -> upper-right behind Mars/Jupiter
-              vec3 mwN = normalize(vec3(-0.386, 0.914, -0.129));
-              vec3 gcDir = normalize(vec3(-0.048, -0.095, -0.994));
-              float lat = abs(dot(d, mwN));
-              float bandWide = exp(-pow(lat * 4.2, 1.35));
-              float bandCore = exp(-pow(lat * 10.5, 1.6));
-              float coreFocus = pow(max(dot(d, gcDir), 0.0), 4.5);
+      // Deep cosmos base
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0.0, '#02050d');
+      bg.addColorStop(0.45, '#040a18');
+      bg.addColorStop(0.55, '#040a18');
+      bg.addColorStop(1.0, '#02050d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
 
-              float cloudA = fbm5(d * 6.0 + vec3(1.2, -0.5, 2.3));
-              float cloudB = fbm5(d * 14.5 - vec3(2.1, 1.6, -0.8));
-              float riftNoise = fbm5(d * 9.5 + vec3(4.1, 2.2, -3.1));
-
-              // Dark Great Rift dust lane bisecting the bright galactic band
-              float riftBand = exp(-pow((dot(d, mwN) + (cloudA - 0.5) * 0.09) * 18.0, 2.0));
-              float dustAbsorb = clamp(riftBand * smoothstep(0.32, 0.72, riftNoise) * 0.84, 0.0, 0.86);
-
-              vec3 outerStarlight = vec3(0.14, 0.21, 0.36);
-              vec3 warmBulge = vec3(0.95, 0.76, 0.48);
-              vec3 amberDust = vec3(0.54, 0.32, 0.16);
-              vec3 pinkHII = vec3(0.58, 0.22, 0.36);
-
-              vec3 mwColor = mix(outerStarlight, amberDust, smoothstep(0.34, 0.74, cloudA));
-              mwColor = mix(mwColor, warmBulge, clamp(bandCore * (0.45 + coreFocus * 0.95), 0.0, 1.0));
-              mwColor += pinkHII * smoothstep(0.66, 0.86, cloudB) * bandCore * 0.42;
-
-              float starCloudMask = smoothstep(0.24, 0.78, cloudA * 0.68 + cloudB * 0.45);
-              col += mwColor * bandWide * (0.28 + starCloudMask * 0.78) * (1.0 - dustAbsorb);
-              col += warmBulge * coreFocus * bandCore * (0.55 + cloudB * 0.45) * (1.0 - dustAbsorb * 0.72);
-
-              // Subtle deep-space sapphire/warm background nebula pockets
-              float deepNebA = smoothstep(0.58, 0.88, fbm5(d * 3.4 + vec3(-3.2, 1.9, 2.4)));
-              float deepNebB = smoothstep(0.60, 0.90, fbm5(d * 4.2 - vec3(1.8, 3.1, -1.5)));
-              col += deepNebA * vec3(0.06, 0.12, 0.24) * 0.35;
-              col += deepNebB * vec3(0.18, 0.10, 0.06) * 0.22;
-
-              // Dense pinpoint background starfield directly on sky dome
-              vec3 cell = floor(d * 340.0);
-              float sRand = h3(cell);
-              if (sRand > 0.986) {
-                float mag = smoothstep(0.986, 0.9995, sRand);
-                vec3 sCol = mix(vec3(0.75, 0.88, 1.0), vec3(1.0, 0.90, 0.72), h3(cell + 7.1));
-                col += sCol * mag * (0.45 + bandWide * 0.85);
-              }
-
-              gl_FragColor = vec4(col, 1.0);
-            }
-          `
-        });
+      // Helper to paint wrapped clouds cleanly across equirectangular seam
+      function paintPuff(x, y, rx, ry, rot, inner, mid, outer) {
+        for (const ox of [-w, 0, w]) {
+          const px = x + ox;
+          if (px + rx < 0 || px - rx > w) continue;
+          ctx.save();
+          ctx.translate(px, y);
+          ctx.rotate(rot);
+          ctx.scale(1, ry / rx);
+          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+          g.addColorStop(0, inner);
+          g.addColorStop(0.45, mid);
+          g.addColorStop(1, outer);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, rx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
       }
-    } catch (e) {
-      console.warn('Sky dome upgrade skipped:', e);
+
+      // 1. Wide outer sapphire starlight ribbon along equator (y = h * 0.5)
+      const bandGrad = ctx.createLinearGradient(0, h * 0.22, 0, h * 0.78);
+      bandGrad.addColorStop(0.0, 'rgba(0,0,0,0)');
+      bandGrad.addColorStop(0.28, 'rgba(26, 48, 92, 0.22)');
+      bandGrad.addColorStop(0.5, 'rgba(64, 96, 152, 0.36)');
+      bandGrad.addColorStop(0.72, 'rgba(26, 48, 92, 0.22)');
+      bandGrad.addColorStop(1.0, 'rgba(0,0,0,0)');
+      ctx.fillStyle = bandGrad;
+      ctx.fillRect(0, h * 0.22, w, h * 0.56);
+
+      // 2. Luminous Milky Way star clouds + warm amber pockets (core peaks around u = 0.75 = -Z)
+      const coreX = w * 0.75;
+      for (let i = 0; i < (isMobile ? 95 : 160); i++) {
+        const u = r();
+        const x = u * w;
+        const dCore = Math.min(Math.abs(u - 0.75), 1 - Math.abs(u - 0.75));
+        const nearCore = Math.exp(-Math.pow(dCore / 0.17, 2));
+        const y = h * 0.5 + (r() - 0.5) * h * (0.16 + nearCore * 0.08);
+        const rx = w * (0.03 + r() * 0.065);
+        const ry = h * (0.035 + r() * 0.055);
+        const rot = (r() - 0.5) * 0.45;
+        if (nearCore > 0.35 && r() > 0.28) {
+          paintPuff(x, y, rx, ry, rot,
+            `rgba(255, 224, 168, ${(0.18 + nearCore * 0.24).toFixed(3)})`,
+            `rgba(186, 118, 62, ${(0.10 + nearCore * 0.14).toFixed(3)})`,
+            'rgba(0,0,0,0)'
+          );
+        } else if (r() > 0.84) {
+          paintPuff(x, y, rx * 0.7, ry * 0.7, rot,
+            'rgba(195, 86, 138, 0.14)',
+            'rgba(110, 48, 96, 0.06)',
+            'rgba(0,0,0,0)'
+          );
+        } else {
+          paintPuff(x, y, rx, ry, rot,
+            'rgba(148, 192, 245, 0.15)',
+            'rgba(62, 102, 175, 0.08)',
+            'rgba(0,0,0,0)'
+          );
+        }
+      }
+
+      // 3. Intense golden Galactic Bulge at u = 0.75 (behind Mars & Jupiter)
+      paintPuff(coreX, h * 0.5, w * 0.14, h * 0.12, 0.02,
+        'rgba(255, 244, 212, 0.62)',
+        'rgba(235, 168, 92, 0.28)',
+        'rgba(0,0,0,0)'
+      );
+      paintPuff(coreX - w * 0.04, h * 0.48, w * 0.09, h * 0.075, -0.05,
+        'rgba(255, 232, 186, 0.42)',
+        'rgba(196, 128, 72, 0.18)',
+        'rgba(0,0,0,0)'
+      );
+
+      // 4. Dark Great Rift dust lanes carving realistic contrast right through the bright core
+      for (let i = 0; i < (isMobile ? 65 : 110); i++) {
+        const u = r();
+        const x = u * w;
+        const y = h * 0.5 + Math.sin(u * Math.PI * 6) * h * 0.015 + (r() - 0.5) * h * 0.055;
+        const rx = w * (0.018 + r() * 0.045);
+        const ry = h * (0.010 + r() * 0.022);
+        const rot = (r() - 0.5) * 0.35;
+        paintPuff(x, y, rx, ry, rot,
+          'rgba(5, 6, 12, 0.68)',
+          'rgba(12, 9, 10, 0.32)',
+          'rgba(0,0,0,0)'
+        );
+      }
+
+      // 5. Crisp multi-color pinpoint starfield concentrated along the galactic plane
+      const starPalette = ['#ffffff', '#dbeafe', '#fff2cc', '#bae6fd', '#ffd8a8', '#e2e8f0'];
+      const totalStars = isMobile ? 2600 : 5200;
+      for (let i = 0; i < totalStars; i++) {
+        const inBand = i < totalStars * 0.62;
+        const x = r() * w;
+        const y = inBand
+          ? h * 0.5 + ((r() + r() + r()) / 3 - 0.5) * h * 0.34
+          : r() * h;
+        const sz = r() < 0.88 ? 0.6 + r() * 0.7 : 1.3 + r() * 1.1;
+        ctx.globalAlpha = inBand ? (0.35 + r() * 0.65) : (0.25 + r() * 0.55);
+        ctx.fillStyle = starPalette[Math.floor(r() * starPalette.length)];
+        ctx.fillRect(x, y, sz, sz);
+      }
+      ctx.globalAlpha = 1;
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.generateMipmaps = false;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      return tex;
     }
 
-    // ---- C. Photorealistic Procedural Spiral Galaxy Texture Generator ----
-    function makeRealisticGalaxyTex(coreHex, armHex, outerHex, pinkHex, arms = 2, spin = 4.6, seed = 42, size = 512) {
+    try {
+      const skyDome = scene.children.find(
+        (c) => c.isMesh && c.geometry?.parameters?.radius > 10000 && c.material
+      );
+      if (skyDome) {
+        const mwTex = makeMilkyWayDomeTex();
+        skyDome.material = new THREE.MeshBasicMaterial({
+          map: mwTex,
+          side: THREE.BackSide,
+          depthWrite: false
+        });
+        // Exact tilt matching diagonal Sun-to-Pluto sweep & Galactic Core behind Mars/Jupiter
+        skyDome.rotation.set(-0.14, 0, 0.40);
+      }
+    } catch (e) {
+      console.warn('Pre-baked sky dome skipped:', e);
+    }
+
+    // ---- C. Fast Photorealistic Procedural Spiral Galaxy Textures ----
+    function makeRealisticGalaxyTex(coreHex, armHex, outerHex, pinkHex, arms = 2, spin = 4.6, seed = 42) {
+      const size = isMobile ? 256 : 512;
       const r = rng(seed);
       const c = document.createElement('canvas');
       c.width = size; c.height = size;
       const ctx = c.getContext('2d');
       const cx = size / 2, cy = size / 2;
 
-      // Deep galactic glow base
       const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, cx * 0.96);
       g.addColorStop(0.0, '#fffcf2');
       g.addColorStop(0.12, coreHex);
@@ -311,61 +312,55 @@
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, size, size);
 
-      // Sweeping star-packed spiral arms + dark inner dust filaments + pink star-birth knots
+      const steps = isMobile ? 105 : 180;
       ctx.save();
       ctx.translate(cx, cy);
       for (let a = 0; a < arms; a++) {
         const baseAng = (a / arms) * Math.PI * 2;
-        for (let step = 0; step < 190; step++) {
-          const t = step / 190;
+        for (let step = 0; step < steps; step++) {
+          const t = step / steps;
           const rad = size * (0.04 + Math.pow(t, 0.88) * 0.41);
           const ang = baseAng + t * spin;
           const spread = size * (0.018 + t * 0.055);
           const x = Math.cos(ang) * rad + (r() - 0.5) * spread;
           const y = Math.sin(ang) * rad + (r() - 0.5) * spread;
 
-          // Bright star cloud puff
-          const puffR = size * (0.015 + (1 - t) * 0.025 + r() * 0.018);
+          const puffR = size * (0.016 + (1 - t) * 0.025 + r() * 0.018);
           const pg = ctx.createRadialGradient(x, y, 0, x, y, puffR);
           pg.addColorStop(0, t < 0.25 ? 'rgba(255,244,214,0.34)' : 'rgba(186,222,255,0.24)');
           pg.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.fillStyle = pg;
           ctx.beginPath(); ctx.arc(x, y, puffR, 0, Math.PI * 2); ctx.fill();
 
-          // Pink H-II star-forming knot along mid-arms
           if (t > 0.22 && t < 0.82 && r() > 0.72) {
-            const kr = 2 + r() * 4.5;
+            const kr = (isMobile ? 1.4 : 2.2) + r() * (isMobile ? 2.5 : 4.2);
             ctx.fillStyle = pinkHex;
-            ctx.globalAlpha = 0.22 + r() * 0.28;
+            ctx.globalAlpha = 0.24 + r() * 0.26;
             ctx.beginPath(); ctx.arc(x, y, kr, 0, Math.PI * 2); ctx.fill();
             ctx.globalAlpha = 1;
           }
 
-          // Dark dust lane hugging the inner edge of the spiral arm
           if (t > 0.10 && t < 0.78 && step % 2 === 0) {
             const dRad = rad * 0.91;
             const dx = Math.cos(ang - 0.12) * dRad;
             const dy = Math.sin(ang - 0.12) * dRad;
-            const dr = size * (0.012 + r() * 0.016);
+            const dr = size * (0.013 + r() * 0.016);
             ctx.fillStyle = 'rgba(8, 5, 4, 0.26)';
             ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2); ctx.fill();
           }
         }
       }
 
-      // Pinpoint individual foreground/arm stars
-      for (let i = 0; i < 620; i++) {
+      const armStars = isMobile ? 260 : 580;
+      for (let i = 0; i < armStars; i++) {
         const t = Math.pow(r(), 1.35);
         const rad = size * (0.02 + t * 0.44);
         const ang = ((i % arms) / arms) * Math.PI * 2 + t * spin + (r() - 0.5) * (0.45 + t * 0.85);
-        const x = Math.cos(ang) * rad;
-        const y = Math.sin(ang) * rad;
         ctx.fillStyle = r() > 0.35 ? 'rgba(235,246,255,0.82)' : 'rgba(255,232,188,0.82)';
-        const sr = 0.5 + r() * 1.15;
-        ctx.fillRect(x, y, sr, sr);
+        const sr = 0.5 + r() * 1.1;
+        ctx.fillRect(Math.cos(ang) * rad, Math.sin(ang) * rad, sr, sr);
       }
 
-      // Luminous golden galactic bulge core
       const cg = ctx.createRadialGradient(0, 0, 0, 0, 0, size * 0.17);
       cg.addColorStop(0.0, 'rgba(255, 253, 240, 1.0)');
       cg.addColorStop(0.32, 'rgba(255, 224, 155, 0.85)');
@@ -377,36 +372,38 @@
 
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
+      tex.anisotropy = isMobile ? 2 : 4;
       return tex;
     }
 
-    // ---- D. Upgraded High-Detail Planet Textures (Mars, Jupiter, Saturn, Neptune, Pluto) ----
+    // ---- D. Upgraded High-Detail Planet Textures (fast mobile sizing) ----
     function makeJupiterHiResTex() {
       const w = isMobile ? 512 : 1024, h = isMobile ? 256 : 512;
+      const octA = isMobile ? 3 : 4;
+      const octB = isMobile ? 2 : 3;
       const c = document.createElement('canvas'); c.width = w; c.height = h;
       const ctx = c.getContext('2d');
       const img = ctx.createImageData(w, h);
       const pal = [
-        [108, 98, 92],   // N Polar hood
-        [182, 166, 146], // N Temperate
-        [234, 218, 192], // N Tropical Zone (bright cream)
-        [168, 108, 68],  // North Equatorial Belt (rusty ochre)
-        [244, 232, 212], // Equatorial Zone (ivory)
-        [176, 104, 62],  // South Equatorial Belt (deep terracotta)
-        [232, 214, 186], // S Tropical Zone
-        [154, 126, 100], // S Temperate Belt
-        [214, 196, 170], // S Temperate Zone
-        [114, 104, 96]   // S Polar hood
+        [108, 98, 92],
+        [182, 166, 146],
+        [234, 218, 192],
+        [168, 108, 68],
+        [244, 232, 212],
+        [176, 104, 62],
+        [232, 214, 186],
+        [154, 126, 100],
+        [214, 196, 170],
+        [114, 104, 96]
       ];
       const nCol = pal.length - 1;
       for (let y = 0; y < h; y++) {
         const v = y / h;
+        const shear = Math.sin(v * Math.PI * 10.0) * 0.014;
         for (let x = 0; x < w; x++) {
           const u = x / w;
-          const shear = Math.sin(v * Math.PI * 10.0) * 0.014;
-          const turb = (fbm(u + shear, v * 3.0, 10, 10, 4, 815) - 0.5) * 0.068;
-          const fine = (fbm(u * 2.0, v * 6.0, 20, 16, 3, 944) - 0.5) * 0.022;
+          const turb = (fbm(u + shear, v * 3.0, 10, 10, octA, 815) - 0.5) * 0.068;
+          const fine = (fbm(u * 2.0, v * 6.0, 20, 16, octB, 944) - 0.5) * 0.022;
           const vv = clamp01(v + turb + fine);
           const pos = vv * nCol;
           const i0 = Math.min(nCol - 1, Math.floor(pos));
@@ -415,7 +412,6 @@
           let G = mix(pal[i0][1], pal[i0 + 1][1], k);
           let B = mix(pal[i0][2], pal[i0 + 1][2], k);
 
-          // Great Red Spot with crisp swirling collar
           let dx = u - 0.56; if (dx > 0.5) dx -= 1.0; if (dx < -0.5) dx += 1.0;
           const dy = (v - 0.625) * 2.25;
           const d = Math.hypot(dx / 0.052, dy / 0.068);
@@ -436,12 +432,12 @@
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.wrapS = THREE.RepeatWrapping;
-      tex.anisotropy = 4;
+      tex.anisotropy = isMobile ? 2 : 4;
       return tex;
     }
 
     function makePlutoTex() {
-      const w = 512, h = 256;
+      const w = isMobile ? 256 : 512, h = isMobile ? 128 : 256;
       const c = document.createElement('canvas'); c.width = w; c.height = h;
       const ctx = c.getContext('2d');
       const img = ctx.createImageData(w, h);
@@ -449,13 +445,12 @@
         const v = y / h;
         for (let x = 0; x < w; x++) {
           const u = x / w;
-          const n = fbm(u, v, 6, 3, 4, 909);
-          const fine = fbm(u, v, 18, 9, 3, 977);
+          const n = fbm(u, v, 6, 3, 3, 909);
+          const fine = fbm(u, v, 18, 9, 2, 977);
           let R = mix(118, 208, n * 0.72 + fine * 0.28);
           let G = mix(94, 184, n * 0.72 + fine * 0.28);
           let B = mix(82, 164, n * 0.72 + fine * 0.28);
 
-          // Bright nitrogen-ice heart (Tombaugh Regio / Sputnik Planitia)
           let dx = u - 0.54; if (dx > 0.5) dx -= 1;
           const dy = (v - 0.52) * 1.9;
           const heart = Math.hypot((dx - 0.025) / 0.085, dy / 0.14);
@@ -468,7 +463,6 @@
             B = mix(B, 224, k * 0.88);
           }
 
-          // Dark Cthulhu Macula equatorial belt
           const belt = Math.exp(-Math.pow((v - 0.58) * 7.5, 2)) * clamp01(1.0 - hMask * 2.0) * smoothstep(clamp01((n - 0.35) * 2.2));
           R = mix(R, 76, belt * 0.58);
           G = mix(G, 48, belt * 0.58);
@@ -485,17 +479,25 @@
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.wrapS = THREE.RepeatWrapping;
-      tex.anisotropy = 4;
+      tex.anisotropy = isMobile ? 2 : 4;
       return tex;
     }
 
     // ---- E. Diagonal Hero Solar System Lineup (Lower-Left Sun -> Upper-Right Pluto) ----
     solarGroup.rotation.set(0.06, 0, 0.24);
 
-    // Enlarge Sun + add extra fiery coronal halo so it anchors the lower-left hero frame
     if (sunMesh) {
       sunMesh.scale.setScalar(1.36);
     }
+
+    // Trim redundant overlapping Sun halo sprites on mobile to cut alpha overdraw in half
+    if (isMobile) {
+      const originSprites = solarGroup.children.filter(
+        (c) => c.isSprite && c.position.lengthSq() < 0.01 && c !== GX.sunCorona
+      );
+      originSprites.forEach((sp) => { sp.visible = false; });
+    }
+
     const sunBigHalo = new THREE.Sprite(new THREE.SpriteMaterial({
       map: sunGlowTex,
       color: 0xffa630,
@@ -507,7 +509,6 @@
     sunBigHalo.scale.set(78, 78, 1);
     solarGroup.add(sunBigHalo);
 
-    // Exact compacted radii + hero angles so all 9 worlds + belt fit inside both PC & Phone screens
     const HERO_PLANETS = {
       Mercury: { dist: 22.0,  angle: 0.22,  incl: 0.04,  scale: 1.04, speedMult: 0.20, label: 'Mercury · 0.39 AU' },
       Venus:   { dist: 31.5,  angle: 0.10,  incl: -0.02, scale: 1.04, speedMult: 0.20, label: 'Venus · 0.72 AU' },
@@ -519,7 +520,6 @@
       Neptune: { dist: 135.0, angle: -0.27, incl: 0.01,  scale: 1.02, speedMult: 0.25, label: 'Neptune · 30.07 AU' }
     };
 
-    // Hide old orbit loops so we can build crisp matched orbits + Pluto orbit
     solarGroup.children.forEach((child) => {
       if (child.isLineLoop) child.visible = false;
     });
@@ -529,7 +529,7 @@
 
     function addCrispOrbit(dist, incl, colorHex, opacity) {
       const pts = [];
-      const segs = 256;
+      const segs = isMobile ? 144 : 256;
       for (let i = 0; i < segs; i++) {
         const a = (i / segs) * Math.PI * 2;
         pts.push(new THREE.Vector3(Math.cos(a) * dist, Math.sin(a) * Math.sin(incl) * dist, Math.sin(a) * dist));
@@ -561,7 +561,6 @@
       const orbitOp = name === 'Earth' ? 0.36 : name === 'Saturn' ? 0.28 : 0.20;
       addCrispOrbit(p.dist, p.incl, orbitCol, orbitOp);
 
-      // Upgrade Jupiter with high-res storm bands + Io & Ganymede Galilean moons
       if (name === 'Jupiter' && p.mesh?.material) {
         p.mesh.material.map = makeJupiterHiResTex();
         p.mesh.material.roughness = 0.72;
@@ -569,7 +568,7 @@
 
         const ioPivot = new THREE.Group();
         const ioMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.54, 20, 20),
+          new THREE.SphereGeometry(0.54, 16, 16),
           new THREE.MeshStandardMaterial({ color: 0xefd06b, roughness: 0.88 })
         );
         ioMesh.position.set(7.1, 0.25, 2.2);
@@ -579,7 +578,7 @@
 
         const ganPivot = new THREE.Group();
         const ganMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.84, 22, 22),
+          new THREE.SphereGeometry(0.84, 16, 16),
           new THREE.MeshStandardMaterial({ color: 0xb9aea0, roughness: 0.9 })
         );
         ganMesh.position.set(-10.2, -0.3, 3.1);
@@ -588,56 +587,53 @@
         p.pivots.push({ grp: ganPivot, spd: 0.014 });
       }
 
-      // Add Neptune's delicate Adams ring
       if (name === 'Neptune') {
         const nRing = new THREE.Mesh(
-          new THREE.RingGeometry(4.5, 4.95, 96),
+          new THREE.RingGeometry(4.5, 4.95, 72),
           new THREE.MeshBasicMaterial({ color: 0x93c5fd, side: THREE.DoubleSide, transparent: true, opacity: 0.22 })
         );
         nRing.rotation.x = Math.PI / 2;
         p.group.add(nRing);
       }
 
-      // Update floating label text with AU distance
       const lblEntry = labelItems.find((it) => it.obj === p.mesh);
       if (lblEntry) {
         lblEntry.el.textContent = cfg.label;
       }
     });
 
-    // Update Sun label to match telemetry style
     const sunLbl = labelItems.find((it) => it.obj === sunMesh);
     if (sunLbl) {
       sunLbl.el.textContent = 'Sun · G2V';
       sunLbl.yOffset = 16.5;
     }
 
-    // ---- F. Dense Shaded 3D Rocky Asteroid Belt between Mars (54.5) & Jupiter (80.0) ----
+    // ---- F. Crisp Rocky Asteroid Belt (mobile-tuned particle count) ----
     if (GX.asteroidBelt) {
       GX.asteroidBelt.visible = false;
     }
     const rockyBelt = (() => {
       const r = rng(4242);
-      const count = isMobile ? 2200 : 3400;
+      const count = isMobile ? 1150 : 2800;
       const pos = new Float32Array(count * 3);
       const col = new Float32Array(count * 3);
       const rockPalette = [0xc9beae, 0xa89b8a, 0x8a7d6d, 0xd8d0c4, 0x73685c];
       for (let i = 0; i < count; i++) {
         const ang = r() * Math.PI * 2;
-        const spread = (r() + r()) * 0.5; // Gaussian-like dense core band
+        const spread = (r() + r()) * 0.5;
         const rad = 59.8 + spread * 10.4;
         pos[i * 3] = Math.cos(ang) * rad;
         pos[i * 3 + 1] = (r() - 0.5) * 3.8 * (0.4 + Math.sin(ang * 2) * 0.3);
         pos[i * 3 + 2] = Math.sin(ang) * rad;
         const c = new THREE.Color(rockPalette[Math.floor(r() * rockPalette.length)]);
-        const b = 0.65 + r() * 0.35;
+        const b = 0.68 + r() * 0.32;
         col[i * 3] = c.r * b; col[i * 3 + 1] = c.g * b; col[i * 3 + 2] = c.b * b;
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
       const pts = new THREE.Points(g, new THREE.PointsMaterial({
-        size: isMobile ? 1.05 : 1.25,
+        size: isMobile ? 1.15 : 1.25,
         map: starSpriteTex,
         vertexColors: true,
         transparent: true,
@@ -646,7 +642,6 @@
       }));
       solarGroup.add(pts);
 
-      // Asteroid Belt anchor label right along the hero arc
       const beltMarker = new THREE.Object3D();
       beltMarker.position.set(Math.cos(0.18) * 65.0, -2.5, Math.sin(0.18) * 65.0);
       solarGroup.add(beltMarker);
@@ -660,7 +655,7 @@
       return pts;
     })();
 
-    // ---- G. Add Pluto + Charon + Icy Kuiper Belt at Upper-Right (39.48 AU) ----
+    // ---- G. Pluto + Charon + Icy Kuiper Belt (39.48 AU) ----
     const plutoGroup = new THREE.Group();
     const plutoDist = 149.5;
     const plutoAngle = -0.33;
@@ -672,14 +667,14 @@
       Math.sin(plutoAngle) * plutoDist
     );
     const plutoMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(1.42, 36, 36),
+      new THREE.SphereGeometry(1.42, 28, 28),
       new THREE.MeshStandardMaterial({ map: makePlutoTex(), roughness: 0.90, metalness: 0.03 })
     );
     plutoGroup.add(plutoMesh);
 
     const charonPivot = new THREE.Group();
     const charonMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.68, 22, 22),
+      new THREE.SphereGeometry(0.68, 16, 16),
       new THREE.MeshStandardMaterial({ color: 0xa49c96, roughness: 0.94 })
     );
     charonMesh.position.set(3.2, 0.25, 0);
@@ -723,10 +718,9 @@
       }
     });
 
-    // Subtle Icy Kuiper Belt dust ring around 142..166
     const kuiperBelt = (() => {
       const r = rng(8844);
-      const count = isMobile ? 950 : 1600;
+      const count = isMobile ? 520 : 1250;
       const pos = new Float32Array(count * 3);
       const col = new Float32Array(count * 3);
       for (let i = 0; i < count; i++) {
@@ -736,25 +730,25 @@
         pos[i * 3 + 1] = (r() - 0.5) * 9.5;
         pos[i * 3 + 2] = Math.sin(ang) * rad;
         const c = new THREE.Color(r() > 0.4 ? 0x9ec5e8 : 0xcbd5e1);
-        const b = 0.45 + r() * 0.4;
+        const b = 0.48 + r() * 0.38;
         col[i * 3] = c.r * b; col[i * 3 + 1] = c.g * b; col[i * 3 + 2] = c.b * b;
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
       const pts = new THREE.Points(g, new THREE.PointsMaterial({
-        size: 1.0,
+        size: 1.05,
         map: starSpriteTex,
         vertexColors: true,
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.46,
         depthWrite: false
       }));
       solarGroup.add(pts);
       return pts;
     })();
 
-    // ---- H. Photorealistic Distant Galaxies Visible RIGHT INSIDE Universal Space View ----
+    // ---- H. Clickable Distant Galaxies Visible Inside Universal Space View ----
     const texAndro = makeRealisticGalaxyTex('#ffe6b0', 'rgba(170,192,255,0.62)', 'rgba(65,105,225,0.12)', 'rgba(244,114,182,0.7)', 2, 5.2, 3101);
     const texWhirl = makeRealisticGalaxyTex('#fff0cc', 'rgba(116,182,255,0.64)', 'rgba(99,102,241,0.14)', 'rgba(244,63,94,0.8)', 2, 6.2, 3102);
     const texPinwh = makeRealisticGalaxyTex('#fff2d2', 'rgba(128,196,255,0.58)', 'rgba(168,85,247,0.12)', 'rgba(232,121,249,0.7)', 4, 4.8, 3103);
@@ -799,7 +793,6 @@
       }
     });
 
-    // Also enhance Deep Universe spiral galaxies with photorealistic spiral-arm + dust-lane planes
     [
       [GX.mwMini, 440, texPinwh],
       [GX.andro,  680, texAndro],
@@ -823,7 +816,7 @@
       grp.add(disk);
     });
 
-    // ---- I. Hero Camera Framing (Landscape PC + Portrait Phone) & Orbits Toggle ----
+    // ---- I. Hero Camera Framing & Orbits Toggle ----
     const SOLAR_TARGET = new THREE.Vector3(68, 19, -8);
     function computeHeroCam() {
       const portrait = window.innerWidth < window.innerHeight;
@@ -839,7 +832,6 @@
 
     let heroFly = null;
     function flyToHeroSolar() {
-      // Cancel sky.html's internal flyTarget=(0,0,0) cleanly via controls 'start' event
       controls.dispatchEvent({ type: 'start' });
       heroFly = {
         cam: computeHeroCam(),
@@ -861,7 +853,6 @@
       });
     });
 
-    // Add "Orbits" toggle button inside Gear Controls Sheet
     const topControls = document.querySelector('#controlsSheet .controls');
     if (topControls && !document.getElementById('btnOrbitsToggle')) {
       const btnOrbits = document.createElement('button');
@@ -879,11 +870,10 @@
       topControls.appendChild(btnOrbits);
     }
 
-    // ---- J. Per-Frame Hook for Belt Spin, Coronal Pulse & Smooth Hero Return ----
-    GX.hooks.push((dt) => {
+    // ---- J. Lightweight Per-Frame Hook ----
+    GX.hooks.push(() => {
       const paused = GX.getState().paused;
-      const now = performance.now();
-      const pulse = 78 + Math.sin(now * 0.0016) * 3.2;
+      const pulse = 78 + Math.sin(performance.now() * 0.0016) * 3.0;
       sunBigHalo.scale.set(pulse, pulse, 1);
 
       if (!paused) {
@@ -892,8 +882,8 @@
       }
 
       if (heroFly) {
-        camera.position.lerp(heroFly.cam, 0.085);
-        controls.target.lerp(heroFly.tgt, 0.085);
+        camera.position.lerp(heroFly.cam, 0.09);
+        controls.target.lerp(heroFly.tgt, 0.09);
         if (camera.position.distanceTo(heroFly.cam) < 0.8 && controls.target.distanceTo(heroFly.tgt) < 0.8) {
           camera.position.copy(heroFly.cam);
           controls.target.copy(heroFly.tgt);

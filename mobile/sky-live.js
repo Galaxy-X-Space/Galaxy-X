@@ -6,20 +6,48 @@
 waitGX().then((GX) => {
   const { THREE, renderer, earthMeshRef, starSpriteTex, registerItem } = GX;
 
-  // ---- 1. Adaptive Quality Toggle (HQ Bloom vs Smooth Low Mode) ----
-  const Q_KEY = "galaxy-x-quality";
-  let quality = localStorage.getItem(Q_KEY) || "high";
+  // ---- 1. Adaptive Quality Toggle (Mobile defaults to Smooth 60 FPS; fixes Bloom load race) ----
+  const isTouchPhone = window.innerWidth < 900 || (navigator.maxTouchPoints || 0) > 0;
+  const Q_KEY = "galaxy-x-quality-v3";
+  let quality = localStorage.getItem(Q_KEY) || (isTouchPhone ? "smooth" : "high");
   const btnQ = document.createElement("button");
   btnQ.type = "button"; btnQ.className = "btn";
-  function applyQ(q) {
-    quality = q;
-    localStorage.setItem(Q_KEY, q);
-    renderer.setPixelRatio(q === "high" ? Math.min(window.devicePixelRatio, 2) : 1);
-    if (GX.setBloom) GX.setBloom(q === "high");
-    btnQ.textContent = q === "high" ? "HQ" : "Low";
+  btnQ.title = "Switch between Smooth 60 FPS and HQ Bloom";
+
+  let bloomSyncTimer = null;
+  function syncBloom() {
+    if (typeof GX.setBloom === "function") {
+      GX.setBloom(quality === "high");
+      return true;
+    }
+    return false;
   }
-  btnQ.addEventListener("click", () => applyQ(quality === "high" ? "low" : "high"));
-  document.querySelector(".controls").appendChild(btnQ);
+
+  function applyQ(q) {
+    quality = q === "high" ? "high" : "smooth";
+    localStorage.setItem(Q_KEY, quality);
+    const maxDpr = quality === "high" ? 2 : (isTouchPhone ? 1.25 : 1.5);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+    btnQ.textContent = quality === "high" ? "HQ Bloom" : "Smooth";
+    btnQ.classList.toggle("btn-primary", quality === "smooth");
+
+    if (bloomSyncTimer) {
+      clearInterval(bloomSyncTimer);
+      bloomSyncTimer = null;
+    }
+    if (!syncBloom()) {
+      let tries = 0;
+      bloomSyncTimer = setInterval(() => {
+        if (syncBloom() || ++tries > 80) {
+          clearInterval(bloomSyncTimer);
+          bloomSyncTimer = null;
+        }
+      }, 100);
+    }
+  }
+
+  btnQ.addEventListener("click", () => applyQ(quality === "high" ? "smooth" : "high"));
+  document.querySelector(".controls")?.appendChild(btnQ);
   applyQ(quality);
 
   // ---- 2. Live ISS Beacon Orbiting 3D Earth ----

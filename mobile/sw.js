@@ -1,4 +1,4 @@
- const CACHE_NAME = 'galaxy-x-mobile-v4';
+ const CACHE_NAME = 'galaxy-x-mobile-v3';
 const CORE_ASSETS = [
   './',
   './index.html',

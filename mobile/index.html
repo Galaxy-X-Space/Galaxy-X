@@ -1,0 +1,1415 @@
+ <!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Galaxy X — Global Space Command Center</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="gx-polish.css" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#040912" id="themeColorMeta" />
+  <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('galaxy-x-theme')||'dark');}catch(e){}</script>
+  <style id="mobile-app-shell">
+    :root {
+      --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+      --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+      --sal: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+      --sar: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+      --gx-appbar-h: 56px;
+
+      /* Dark theme tokens matching Galaxy X concept video */
+      --gx-bg: #040912;
+      --gx-bg-grad: radial-gradient(circle at 18% 0%, rgba(18, 42, 78, 0.24), transparent 52%), radial-gradient(circle at 85% 18%, rgba(56, 189, 248, 0.08), transparent 46%);
+      --gx-surface: rgba(15, 22, 36, 0.94);
+      --gx-surface-2: rgba(21, 31, 50, 0.96);
+      --gx-bar: rgba(4, 9, 18, 0.96);
+      --gx-drawer-bg: #04070d;
+      --gx-border: rgba(148, 197, 255, 0.14);
+      --gx-border-strong: rgba(56, 189, 248, 0.45);
+      --gx-text: #f3f7ff;
+      --gx-muted: #94a8c4;
+      --gx-accent: #38bdf8;
+      --gx-accent-ink: #04101f;
+      --gx-active-bg: rgba(56, 189, 248, 0.14);
+      --gx-pill-bg: rgba(16, 185, 129, 0.14);
+      --gx-pill-border: rgba(52, 211, 153, 0.42);
+      --gx-pill-text: #6ee7b7;
+      --gx-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      --gx-scrollbar: rgba(148, 197, 255, 0.28);
+      --gx-watermark: rgba(148, 184, 232, 0.09);
+    }
+
+    html[data-theme="light"] {
+      --gx-bg: #eef4fb;
+      --gx-bg-grad: radial-gradient(circle at 18% 0%, rgba(56, 189, 248, 0.16), transparent 52%);
+      --gx-surface: #ffffff;
+      --gx-surface-2: #f1f5f9;
+      --gx-bar: rgba(255, 255, 255, 0.96);
+      --gx-drawer-bg: #f8fafc;
+      --gx-border: #cbd5e1;
+      --gx-border-strong: #0284c7;
+      --gx-text: #0f172a;
+      --gx-muted: #475569;
+      --gx-accent: #0284c7;
+      --gx-accent-ink: #ffffff;
+      --gx-active-bg: #e0f2fe;
+      --gx-pill-bg: #dcfce7;
+      --gx-pill-border: #86efac;
+      --gx-pill-text: #166534;
+      --gx-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --gx-scrollbar: rgba(15, 23, 42, 0.25);
+      --gx-watermark: rgba(2, 132, 199, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      height: auto !important;
+      min-height: 100% !important;
+      overflow-x: clip !important;
+      overflow-y: auto !important;
+      scroll-behavior: smooth;
+      background: var(--gx-bg) !important;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0 !important;
+      padding: 0 0 calc(var(--sab) + 92px) 0 !important;
+      height: auto !important;
+      min-height: 100vh !important;
+      min-height: 100dvh !important;
+      overflow: visible !important;
+      overflow-x: clip !important;
+      background-color: var(--gx-bg) !important;
+      background-image: var(--gx-bg-grad) !important;
+      background-attachment: fixed;
+      color: var(--gx-text) !important;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior-y: auto;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html.gx-scroll-lock,
+    html.gx-scroll-lock body {
+      overflow: hidden !important;
+    }
+
+    /* Fixed Minimal Top App Bar — centered logo + Galaxy X matching video */
+    .gx-appbar {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      z-index: 1200 !important;
+      background: var(--gx-bar);
+      border-bottom: 1px solid var(--gx-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding-top: var(--sat);
+      padding-left: max(10px, var(--sal));
+      padding-right: max(10px, var(--sar));
+      pointer-events: auto;
+    }
+
+    .gx-appbar-inner {
+      height: var(--gx-appbar-h);
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      align-items: center;
+      gap: 6px;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .gx-appbar-left {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .gx-appbar-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .gx-appbar-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .gx-icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--gx-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+      transition: background 0.16s ease, transform 0.12s ease;
+    }
+
+    .gx-icon-btn:hover { background: var(--gx-active-bg); }
+    .gx-icon-btn:active { transform: scale(0.93); background: var(--gx-active-bg); }
+    .gx-icon-btn svg { width: 22px; height: 22px; display: block; }
+
+    .gx-brand-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      background: transparent;
+      border: none;
+      padding: 4px 8px;
+      margin: 0;
+      color: var(--gx-text);
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .gx-brand-logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid rgba(125, 211, 252, 0.55);
+      background: #061224;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .gx-brand-ring-fallback {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid var(--gx-accent);
+      background: radial-gradient(circle at 35% 35%, rgba(56, 189, 248, 0.35), transparent 70%);
+      display: none;
+      flex-shrink: 0;
+    }
+
+    .gx-brand-title {
+      font-size: 1.24rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--gx-text);
+      white-space: nowrap;
+    }
+
+    /* Full-Screen Minimalist Navigation Drawer */
+    #gxNavDrawer {
+      position: fixed;
+      inset: 0;
+      z-index: 2200;
+      background: var(--gx-drawer-bg);
+      color: var(--gx-text);
+      display: flex;
+      flex-direction: column;
+      padding-top: calc(var(--sat) + 10px);
+      padding-bottom: calc(var(--sab) + 18px);
+      padding-left: max(20px, var(--sal));
+      padding-right: max(16px, var(--sar));
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate3d(-100%, 0, 0);
+      will-change: transform, opacity;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, visibility 0.28s ease;
+    }
+
+    #gxNavDrawer.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .gx-drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      height: 52px;
+      flex-shrink: 0;
+      max-width: 680px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .gx-drawer-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.34rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--gx-text);
+    }
+
+    .gx-drawer-brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+    }
+
+    .gx-drawer-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .gx-drawer-search-wrap {
+      display: none;
+      margin: 8px auto 6px;
+      max-width: 680px;
+      width: 100%;
+    }
+
+    .gx-drawer-search-wrap.open { display: block; }
+
+    #gxDrawerSearchInput {
+      width: 100%;
+      padding: 12px 15px;
+      border-radius: 14px;
+      border: 1px solid var(--gx-border-strong);
+      background: var(--gx-surface);
+      color: var(--gx-text);
+      font-size: 0.96rem;
+      outline: none;
+    }
+
+    #gxDrawerSearchInput::placeholder { color: var(--gx-muted); }
+
+    #gxDrawerMissionJump {
+      display: none;
+      width: 100%;
+      margin-top: 8px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--gx-border-strong);
+      background: var(--gx-active-bg);
+      color: var(--gx-text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .gx-drawer-nav {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 22px auto 0;
+      padding-bottom: 18px;
+      max-width: 680px;
+      width: 100%;
+    }
+
+    .gx-nav-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 15px 14px;
+      border-radius: 16px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--gx-text);
+      text-decoration: none;
+      text-align: left;
+      font-size: 1.06rem;
+      font-weight: 450;
+      line-height: 1.32;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .gx-nav-item svg {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      color: var(--gx-text);
+      opacity: 0.92;
+    }
+
+    .gx-nav-item:hover { background: var(--gx-surface-2); }
+    .gx-nav-item:active { background: var(--gx-surface-2); transform: scale(0.99); }
+
+    .gx-nav-item.active {
+      background: var(--gx-active-bg);
+      border-color: var(--gx-border-strong);
+      font-weight: 600;
+    }
+
+    .gx-nav-item.active svg { color: var(--gx-accent); opacity: 1; }
+    .gx-nav-label { flex: 1; min-width: 0; }
+    .gx-nav-arrow { width: 18px !important; height: 18px !important; color: var(--gx-muted) !important; opacity: 0.72 !important; }
+
+    .gx-drawer-footer {
+      border-top: 1px solid var(--gx-border);
+      padding-top: 10px;
+      max-width: 680px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Main Content Container */
+    main.container {
+      position: relative;
+      display: block !important;
+      width: 100% !important;
+      max-width: 960px !important;
+      height: auto !important;
+      overflow: visible !important;
+      margin: 0 auto !important;
+      padding-top: calc(var(--sat) + var(--gx-appbar-h) + 14px) !important;
+      padding-left: max(14px, var(--sal)) !important;
+      padding-right: max(14px, var(--sar)) !important;
+      padding-bottom: 18px !important;
+    }
+
+    .gx-view {
+      display: none;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    .gx-view.active {
+      display: block !important;
+      animation: gxViewFade 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes gxViewFade {
+      from { opacity: 0; transform: translate3d(0, 10px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    /* Home Bento Stats Grid — matches video screenshot (tall UTC clock left, 2 stacked counters right) */
+    main.container .stats-strip {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr) !important;
+      grid-template-rows: auto auto !important;
+      gap: 11px !important;
+      margin-bottom: 14px !important;
+    }
+
+    main.container .mini-stat {
+      position: relative;
+      overflow: hidden;
+      background: var(--gx-surface) !important;
+      border: 1px solid var(--gx-border) !important;
+      border-radius: 18px !important;
+      padding: 15px 15px !important;
+      box-shadow: var(--gx-shadow);
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+      align-items: flex-start !important;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    main.container .mini-stat.stat-clock {
+      grid-column: 1 / 2 !important;
+      grid-row: 1 / 3 !important;
+      min-height: 162px;
+      padding: 16px 15px 18px !important;
+    }
+
+    main.container .mini-stat.stat-launches {
+      grid-column: 2 / 3 !important;
+      grid-row: 1 / 2 !important;
+      min-height: 75px;
+    }
+
+    main.container .mini-stat.stat-agencies {
+      grid-column: 2 / 3 !important;
+      grid-row: 2 / 3 !important;
+      min-height: 75px;
+    }
+
+    .mini-label-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .mini-live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.9);
+      flex-shrink: 0;
+    }
+
+    .mini-label {
+      font-size: 0.65rem !important;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      color: var(--gx-muted) !important;
+      text-transform: uppercase;
+      line-height: 1.25;
+      z-index: 1;
+    }
+
+    .mini-value {
+      font-size: clamp(1.32rem, 5.2vw, 1.62rem) !important;
+      font-weight: 700;
+      color: var(--gx-text) !important;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      z-index: 1;
+    }
+
+    main.container .mini-stat.stat-clock .mini-value {
+      font-size: clamp(1.18rem, 4.7vw, 1.54rem) !important;
+      white-space: nowrap;
+    }
+
+    .mini-sub {
+      font-size: 0.7rem;
+      color: var(--gx-muted);
+      font-weight: 500;
+      z-index: 1;
+    }
+
+    .mini-watermark {
+      position: absolute;
+      right: 8px;
+      bottom: 6px;
+      width: 44px;
+      height: 44px;
+      color: var(--gx-watermark);
+      pointer-events: none;
+    }
+
+    @media (min-width: 700px) {
+      main.container .stats-strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        grid-template-rows: auto !important;
+      }
+      main.container .mini-stat.stat-clock,
+      main.container .mini-stat.stat-launches,
+      main.container .mini-stat.stat-agencies {
+        grid-column: auto !important;
+        grid-row: auto !important;
+        min-height: 108px;
+      }
+    }
+
+    /* Subview Top Header Bar */
+    .gx-subview-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .gx-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--gx-border);
+      background: var(--gx-surface);
+      color: var(--gx-text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .gx-back-btn svg { width: 16px; height: 16px; }
+
+    .gx-subview-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gx-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: var(--gx-surface) !important;
+      border: 1px solid var(--gx-border) !important;
+      border-radius: 20px !important;
+      box-shadow: var(--gx-shadow);
+      height: auto !important;
+      max-height: none !important;
+      overflow-x: clip !important;
+      overflow-y: visible !important;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .apod-media img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 440px;
+      object-fit: cover;
+      border-radius: 14px;
+      display: block;
+    }
+
+    .launch-grid,
+    .gallery-grid {
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start !important;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 12px 14px !important;
+      border-radius: 16px !important;
+      background: var(--gx-surface) !important;
+      border: 1px solid var(--gx-border) !important;
+    }
+
+    .filter-buttons,
+    .gallery-filters {
+      width: 100%;
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      gap: 8px;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--gx-scrollbar) transparent;
+    }
+
+    .filter-buttons::-webkit-scrollbar,
+    .gallery-filters::-webkit-scrollbar { height: 4px; }
+    .filter-buttons::-webkit-scrollbar-thumb,
+    .gallery-filters::-webkit-scrollbar-thumb { background: var(--gx-scrollbar); border-radius: 999px; }
+
+    @media (min-width: 760px) {
+      .filter-buttons,
+      .gallery-filters {
+        flex-wrap: wrap;
+        overflow-x: visible;
+        padding-bottom: 0;
+      }
+    }
+
+    .filter-btn,
+    .gal-btn {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      min-height: 36px;
+      border-radius: 999px !important;
+      padding: 7px 14px !important;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .iss-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+
+    .stream-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .stream-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; }
+    .stream-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    /* Modals & AI Panel */
+    .modal-overlay {
+      padding-top: calc(var(--sat) + 12px) !important;
+      padding-bottom: calc(var(--sab) + 12px) !important;
+      padding-left: max(10px, var(--sal)) !important;
+      padding-right: max(10px, var(--sar)) !important;
+      z-index: 2100 !important;
+    }
+
+    .modal-content {
+      width: min(calc(100vw - 20px), 680px) !important;
+      max-height: calc(100dvh - var(--sat) - var(--sab) - 24px) !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .modal-close { top: 12px !important; right: 12px !important; }
+
+    .ai-fab {
+      position: fixed;
+      bottom: calc(var(--sab) + 18px) !important;
+      right: max(16px, var(--sar)) !important;
+      z-index: 1500 !important;
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 46px;
+      padding: 0 18px !important;
+      border-radius: 999px !important;
+      box-shadow: 0 10px 26px rgba(2, 132, 199, 0.40);
+    }
+
+    .ai-fab svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+    .ai-panel {
+      z-index: 1900 !important;
+      width: min(calc(100vw - 24px), 380px) !important;
+      max-height: calc(100dvh - var(--sat) - var(--sab) - 102px) !important;
+      right: max(12px, var(--sar)) !important;
+      bottom: calc(var(--sab) + 74px) !important;
+    }
+
+    #viewer3dModal {
+      padding-top: calc(var(--sat) + 56px) !important;
+      padding-bottom: calc(var(--sab) + 16px) !important;
+      z-index: 2500 !important;
+    }
+
+    #close3dViewer {
+      top: calc(var(--sat) + 12px) !important;
+      right: max(16px, var(--sar)) !important;
+    }
+
+    /* High-contrast Light Mode overrides */
+    html[data-theme="light"] h1,
+    html[data-theme="light"] h2,
+    html[data-theme="light"] h3,
+    html[data-theme="light"] h4,
+    html[data-theme="light"] strong,
+    html[data-theme="light"] .mini-value,
+    html[data-theme="light"] .stat-value { color: #0f172a !important; }
+
+    html[data-theme="light"] .meta,
+    html[data-theme="light"] .mini-label,
+    html[data-theme="light"] .mini-sub,
+    html[data-theme="light"] .stat-label,
+    html[data-theme="light"] .iss-note,
+    html[data-theme="light"] .filter-label,
+    html[data-theme="light"] .loading-text,
+    html[data-theme="light"] .ai-sub,
+    html[data-theme="light"] .card p,
+    html[data-theme="light"] .modal-desc,
+    html[data-theme="light"] .modal-facts li { color: #334155 !important; }
+
+    html[data-theme="light"] .stat-box,
+    html[data-theme="light"] .modal-content,
+    html[data-theme="light"] .ai-panel {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border: 1px solid #cbd5e1 !important;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08) !important;
+    }
+
+    html[data-theme="light"] .modal-facts { background: #f8fafc !important; border: 1px solid #cbd5e1 !important; }
+    html[data-theme="light"] .badge.live-badge { background: #dcfce7 !important; color: #166534 !important; border: 1px solid #86efac !important; }
+    html[data-theme="light"] .badge { background: #e2e8f0 !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
+    html[data-theme="light"] .filter-btn,
+    html[data-theme="light"] .gal-btn { background: #f1f5f9 !important; color: #1e293b !important; border: 1px solid #cbd5e1 !important; }
+    html[data-theme="light"] .filter-btn.active,
+    html[data-theme="light"] .gal-btn.active { background: #0284c7 !important; color: #ffffff !important; border-color: #0284c7 !important; }
+    html[data-theme="light"] .stream-btn { background: #e0f2fe !important; color: #0369a1 !important; border: 1px solid #7dd3fc !important; }
+    html[data-theme="light"] .stream-btn.secondary { background: #f1f5f9 !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
+    html[data-theme="light"] #missionSearch,
+    html[data-theme="light"] #aiInput { background: #f8fafc !important; color: #0f172a !important; border: 1px solid #94a3b8 !important; }
+    html[data-theme="light"] #missionSearch::placeholder,
+    html[data-theme="light"] #aiInput::placeholder { color: #64748b !important; }
+    html[data-theme="light"] .ai-header,
+    html[data-theme="light"] .ai-input-row { background: #f8fafc !important; color: #0f172a !important; border-color: #cbd5e1 !important; }
+    html[data-theme="light"] .ai-msg.bot { background: #f1f5f9 !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
+    html[data-theme="light"] .ai-msg.user,
+    html[data-theme="light"] #aiSendBtn { background: #0284c7 !important; color: #ffffff !important; }
+    html[data-theme="light"] .ai-close,
+    html[data-theme="light"] .modal-close { background: #e2e8f0 !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto !important; }
+      #gxNavDrawer, .gx-view.active, .gx-icon-btn { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fixed Minimal Top App Bar (matches video: menu left, centered Galaxy X logo + title, theme right) -->
+  <header class="gx-appbar">
+    <div class="gx-appbar-inner">
+      <div class="gx-appbar-left">
+        <button id="gxMenuBtn" class="gx-icon-btn" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="gxNavDrawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="8" x2="20" y2="8" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="16" x2="20" y2="16" />
+          </svg>
+        </button>
+      </div>
+      <div class="gx-appbar-center">
+        <button id="gxBrandHomeBtn" class="gx-brand-btn" type="button" aria-label="Go to Galaxy X Home">
+          <img id="gxBrandLogo" src="logo.png" alt="Galaxy X" class="gx-brand-logo" data-no-3d="1" />
+          <span id="gxBrandFallback" class="gx-brand-ring-fallback" aria-hidden="true"></span>
+          <span class="gx-brand-title">Galaxy X</span>
+        </button>
+      </div>
+      <div class="gx-appbar-right">
+        <button id="homeThemeToggle" class="gx-icon-btn" type="button" aria-label="Switch to Light Mode" title="Toggle Light / Dark Mode">
+          <svg id="homeThemeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Full-Screen Minimalist Navigation Drawer -->
+  <nav id="gxNavDrawer" aria-label="Galaxy X main menu" aria-hidden="true">
+    <div class="gx-drawer-head">
+      <div class="gx-drawer-brand">
+        <img id="gxDrawerLogo" src="logo.png" alt="" data-no-3d="1" />
+        <span>Galaxy X</span>
+      </div>
+      <div class="gx-drawer-head-actions">
+        <button id="gxDrawerSearchBtn" class="gx-icon-btn" type="button" aria-label="Search menu and missions" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="20" y1="20" x2="16.2" y2="16.2" />
+          </svg>
+        </button>
+        <button id="gxDrawerCloseBtn" class="gx-icon-btn" type="button" aria-label="Close navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="gxDrawerSearchWrap" class="gx-drawer-search-wrap">
+      <input id="gxDrawerSearchInput" type="search" placeholder="Search sections or rocket missions..." autocomplete="off" />
+      <button id="gxDrawerMissionJump" type="button"></button>
+    </div>
+
+    <div class="gx-drawer-nav" id="gxDrawerNav">
+      <button type="button" class="gx-nav-item active" data-nav="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-8.5Z" />
+          <path d="M9.5 20.5v-5.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v5.5" />
+        </svg>
+        <span class="gx-nav-label">Home</span>
+      </button>
+
+      <a href="sky.html" id="gxLinkSky" class="gx-nav-item" data-search="universal space view 3d planets solar system milky way galaxy black hole">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="5.5" />
+          <ellipse cx="12" cy="12" rx="10" ry="3.7" transform="rotate(-22 12 12)" />
+        </svg>
+        <span class="gx-nav-label">Universal Space View</span>
+        <svg class="gx-nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 6 15 12 9 18" />
+        </svg>
+      </a>
+
+      <button type="button" class="gx-nav-item" data-nav="launches" data-search="global live rocket launch tracker missions nasa isro spacex esa jaxa cnsa countdown">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2.8c3 2.3 4.8 6.1 4.8 10l-1.9 2H9.1l-1.9-2c0-3.9 1.8-7.7 4.8-10Z" />
+          <path d="M9.1 13 5.8 15.3l1.4 2.9 2.3-1.4" />
+          <path d="M14.9 13l3.3 2.3-1.4 2.9-2.3-1.4" />
+          <circle cx="12" cy="9.4" r="1.4" />
+          <path d="M10.6 19.2c.4 1.1 1.4 1.9 1.4 1.9s1-.8 1.4-1.9" />
+        </svg>
+        <span class="gx-nav-label">Global Live Rocket Launch Tracker</span>
+      </button>
+
+      <button type="button" class="gx-nav-item" data-nav="iss" data-search="live iss orbital tracker space station coordinates video feeds nasa tv">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9.5" y="9.5" width="5" height="5" rx="1" />
+          <rect x="2.8" y="10.2" width="4.4" height="3.6" rx="0.7" />
+          <rect x="16.8" y="10.2" width="4.4" height="3.6" rx="0.7" />
+          <line x1="7.2" y1="12" x2="9.5" y2="12" />
+          <line x1="14.5" y1="12" x2="16.8" y2="12" />
+          <path d="M12 14.5v2.2" />
+          <path d="M9.5 19.2a3.5 3.5 0 0 0 5 0" />
+        </svg>
+        <span class="gx-nav-label">Live ISS Orbital Tracker</span>
+      </button>
+
+      <button type="button" class="gx-nav-item" data-nav="gallery" data-search="mission image gallery deep space mars jwst james webb hubble rovers photos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="4.5" width="17" height="15" rx="2.8" />
+          <circle cx="9" cy="9.5" r="1.4" />
+          <path d="M4.2 16.8l4.7-4.3a1.4 1.4 0 0 1 2 0l2.9 2.7 2.2-2a1.4 1.4 0 0 1 1.9 0l2.1 2" />
+        </svg>
+        <span class="gx-nav-label">Mission Image Gallery: Deep Space &amp; Mars</span>
+      </button>
+    </div>
+
+    <div class="gx-drawer-footer">
+      <button type="button" class="gx-nav-item" id="gxDrawerThemeBtn">
+        <svg id="drawerThemeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+        <span class="gx-nav-label" id="gxDrawerThemeLabel">Light Mode</span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- VIEW 1: Dark Bento Home Screen matching Galaxy X concept video -->
+    <section id="view-home" class="gx-view active" data-view="home">
+      <section class="stats-strip" aria-label="Live mission telemetry">
+        <div class="mini-stat stat-clock">
+          <div class="mini-label-row">
+            <span class="mini-live-dot" aria-hidden="true"></span>
+            <span class="mini-label">MISSION CLOCK (UTC)</span>
+          </div>
+          <div>
+            <div class="mini-sub">Global Space Command</div>
+            <span class="mini-value" id="utcClock">--:--:-- UTC</span>
+          </div>
+          <svg class="mini-watermark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <polyline points="12 7 12 12 15.5 14" />
+          </svg>
+        </div>
+
+        <div class="mini-stat stat-launches">
+          <span class="mini-label">TRACKED LAUNCHES</span>
+          <span class="mini-value" id="totalLaunches">--</span>
+          <svg class="mini-watermark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M12 2.8c3 2.3 4.8 6.1 4.8 10l-1.9 2H9.1l-1.9-2c0-3.9 1.8-7.7 4.8-10Z" />
+            <path d="M9.1 13 5.8 15.3l1.4 2.9 2.3-1.4" />
+            <path d="M14.9 13l3.3 2.3-1.4 2.9-2.3-1.4" />
+          </svg>
+        </div>
+
+        <div class="mini-stat stat-agencies">
+          <span class="mini-label">ACTIVE AGENCIES</span>
+          <span class="mini-value" id="totalAgencies">--</span>
+          <svg class="mini-watermark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <circle cx="12" cy="12" r="6" />
+            <ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(-22 12 12)" />
+          </svg>
+        </div>
+      </section>
+
+      <section class="card full-width" aria-label="Today's NASA Space Photo">
+        <div class="card-header">
+          <h2>Today's NASA Space Photo</h2>
+          <span class="badge" id="apodSource">LOADING</span>
+        </div>
+        <div class="apod-media" id="apodMedia"></div>
+        <div class="apod-body">
+          <span class="meta" id="apodDate"></span>
+          <h3 id="apodTitle">Loading space imagery...</h3>
+          <p id="apodDesc"></p>
+        </div>
+      </section>
+    </section>
+
+    <!-- VIEW 2: Global Live Rocket Launch Tracker -->
+    <section id="view-launches" class="gx-view" data-view="launches">
+      <div class="gx-subview-bar">
+        <button type="button" class="gx-back-btn" data-go-home="1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+          Home
+        </button>
+        <span class="gx-subview-title">Launch Manifest</span>
+      </div>
+
+      <section class="filter-bar">
+        <span class="filter-label">Filter Missions:</span>
+        <div class="filter-buttons" id="filterButtons">
+          <button class="filter-btn active" data-agency="All">All</button>
+          <button class="filter-btn" data-agency="NASA">NASA</button>
+          <button class="filter-btn" data-agency="ISRO">ISRO</button>
+          <button class="filter-btn" data-agency="SpaceX">SpaceX</button>
+          <button class="filter-btn" data-agency="ESA">ESA</button>
+          <button class="filter-btn" data-agency="JAXA">JAXA</button>
+          <button class="filter-btn" data-agency="CNSA">CNSA</button>
+        </div>
+      </section>
+
+      <section class="card full-width">
+        <div class="card-header">
+          <h2>Global Live Rocket Launch Tracker</h2>
+          <span class="badge" id="launchSource">UPCOMING</span>
+        </div>
+        <div class="search-wrap">
+          <input
+            type="text"
+            id="missionSearch"
+            placeholder="Search missions, rockets, or countries (e.g., Falcon, India, Ariane)..."
+          />
+        </div>
+        <div class="launch-grid" id="launchGrid">
+          <p>Loading global launch manifest...</p>
+        </div>
+      </section>
+    </section>
+
+    <!-- VIEW 3: Live ISS Orbital Tracker -->
+    <section id="view-iss" class="gx-view" data-view="iss">
+      <div class="gx-subview-bar">
+        <button type="button" class="gx-back-btn" data-go-home="1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+          Home
+        </button>
+        <span class="gx-subview-title">ISS Telemetry</span>
+      </div>
+
+      <section class="card full-width">
+        <div class="card-header">
+          <h2>Live ISS Orbital Tracker</h2>
+          <span class="badge live-badge" id="issSource">LIVE</span>
+        </div>
+        <div class="iss-grid">
+          <div class="stat-box">
+            <span class="stat-label">LATITUDE</span>
+            <span class="stat-value" id="issLat">--</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">LONGITUDE</span>
+            <span class="stat-value" id="issLon">--</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">ALTITUDE (KM)</span>
+            <span class="stat-value" id="issAlt">--</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">SPEED (KM/H)</span>
+            <span class="stat-value" id="issVel">--</span>
+          </div>
+        </div>
+        <p class="iss-note">Real-time position of the International Space Station, updated automatically every 15 seconds.</p>
+
+        <div class="video-section">
+          <h3>Live Space Video Feeds</h3>
+          <div class="stream-links">
+            <a href="https://www.youtube.com/@NASA/live" target="_blank" rel="noopener noreferrer" class="stream-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+              NASA Live
+            </a>
+            <a href="https://www.youtube.com/@isroofficial5866/live" target="_blank" rel="noopener noreferrer" class="stream-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+              ISRO Live
+            </a>
+            <a href="https://www.youtube.com/@SpaceX/live" target="_blank" rel="noopener noreferrer" class="stream-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+              SpaceX Live
+            </a>
+            <a href="https://www.youtube.com/@EuropeanSpaceAgency/live" target="_blank" rel="noopener noreferrer" class="stream-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+              ESA Live
+            </a>
+            <a href="https://plus.nasa.gov/" target="_blank" rel="noopener noreferrer" class="stream-btn secondary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+              NASA+ TV
+            </a>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- VIEW 4: Mission Image Gallery: Deep Space & Mars -->
+    <section id="view-gallery" class="gx-view" data-view="gallery">
+      <div class="gx-subview-bar">
+        <button type="button" class="gx-back-btn" data-go-home="1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+          Home
+        </button>
+        <span class="gx-subview-title">Deep Space Archive</span>
+      </div>
+
+      <section class="card full-width gallery-section">
+        <div class="card-header">
+          <h2>Mission Image Gallery: Deep Space &amp; Mars</h2>
+          <div class="gallery-filters" id="galleryFilters">
+            <button class="gal-btn active" data-type="all">All Photos</button>
+            <button class="gal-btn" data-type="jwst">James Webb</button>
+            <button class="gal-btn" data-type="hubble">Hubble</button>
+            <button class="gal-btn" data-type="mars">Mars Rovers</button>
+          </div>
+        </div>
+        <div class="gallery-grid" id="galleryGrid">
+          <p class="loading-text">Loading deep space imagery...</p>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Mission Detail & In-App Video Popup Modal -->
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal-content">
+      <button class="modal-close" id="modalClose" aria-label="Close">&times;</button>
+      <div class="modal-media" id="modalMedia"></div>
+      <div class="modal-body">
+        <div class="modal-badges">
+          <span class="badge" id="modalMission">MISSION</span>
+          <span class="badge live-badge" id="modalDistance">DISTANCE</span>
+          <span class="badge" id="modalStatus">ACTIVE</span>
+        </div>
+        <h2 id="modalTitle">Title</h2>
+        <p class="modal-desc" id="modalDesc">Description</p>
+
+        <div class="modal-facts">
+          <h4>Full Mission Dossier</h4>
+          <ul id="modalFacts"></ul>
+        </div>
+
+        <div class="modal-facts" id="modalVideoSection">
+          <h4>In-App Mission Video</h4>
+          <div class="modal-video-box" id="modalVideoBox"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="stream-btn" id="askAiAboutPhotoBtn">Ask Galaxy X AI About This</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Galaxy X AI Assistant Button & Chat Panel -->
+  <button class="ai-fab" id="aiToggleBtn" title="Ask Galaxy X AI" aria-label="Ask Galaxy X AI">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 3l1.9 5.3a2 2 0 0 0 1.2 1.2L20.5 11.4l-5.4 1.9a2 2 0 0 0-1.2 1.2L12 19.8l-1.9-5.3a2 2 0 0 0-1.2-1.2L3.5 11.4l5.4-1.9a2 2 0 0 0 1.2-1.2Z" />
+    </svg>
+    <span>AI</span>
+  </button>
+
+  <div class="ai-panel" id="aiPanel">
+    <div class="ai-header">
+      <div>
+        <strong>Galaxy X AI</strong>
+        <span class="ai-sub">Live Space Assistant</span>
+      </div>
+      <button class="ai-close" id="aiCloseBtn" aria-label="Close AI assistant">&times;</button>
+    </div>
+    <div class="ai-messages" id="aiMessages">
+      <div class="ai-msg bot">
+        Hello! I'm <strong>Galaxy X AI</strong>. Ask me about any photo, rocket launch, ISS live location, James Webb, Hubble, Mars rovers, or space facts!
+      </div>
+    </div>
+    <div class="ai-input-row">
+      <input type="text" id="aiInput" placeholder="Ask about a launch, ISS, or photo..." />
+      <button id="aiSendBtn">Send</button>
+    </div>
+  </div>
+
+  <!-- Lightweight Interactive 3D Space Viewer Modal -->
+  <div id="viewer3dModal" style="display:none; position:fixed; inset:0; background:rgba(3,7,18,0.94); z-index:2500; align-items:center; justify-content:center; flex-direction:column; backdrop-filter:blur(8px); padding:16px;">
+    <button id="close3dViewer" style="position:absolute; top:20px; right:24px; background:#1e293b; color:#fff; border:1px solid #38bdf8; border-radius:8px; padding:8px 14px; font-size:15px; cursor:pointer;">Close</button>
+
+    <div id="viewer3dStage" style="width:min(90vw, 720px); height:min(65vh, 520px); perspective:1000px; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:grab;">
+      <img id="viewer3dImg" src="" alt="3D Space View" style="max-width:100%; max-height:100%; border-radius:14px; box-shadow:0 25px 60px rgba(56,189,248,0.28); transition:transform 0.12s ease-out; transform-style:preserve-3d; user-select:none;" draggable="false" />
+    </div>
+
+    <p id="viewer3dTitle" style="color:#e2e8f0; margin-top:14px; font-size:16px; font-weight:600; text-align:center;"></p>
+    <p style="color:#94a3b8; font-size:13px; margin-top:4px;">Move mouse / drag to tilt in 3D • Scroll wheel or buttons to zoom</p>
+
+    <div style="display:flex; gap:10px; margin-top:12px;">
+      <button id="zoomIn3d" style="background:#0f172a; color:#38bdf8; border:1px solid #334155; border-radius:8px; padding:6px 14px; cursor:pointer;">+ Zoom In</button>
+      <button id="zoomOut3d" style="background:#0f172a; color:#38bdf8; border:1px solid #334155; border-radius:8px; padding:6px 14px; cursor:pointer;">− Zoom Out</button>
+      <button id="reset3d" style="background:#0f172a; color:#e2e8f0; border:1px solid #334155; border-radius:8px; padding:6px 14px; cursor:pointer;">Reset</button>
+    </div>
+  </div>
+
+  <!-- Smooth View Router, Logo Fallbacks, Scroll Unlock Guard & Full-Screen Drawer Controller -->
+  <script>
+    (function () {
+      const VALID_VIEWS = new Set(['home', 'launches', 'iss', 'gallery']);
+      const root = document.documentElement;
+      const menuBtn = document.getElementById('gxMenuBtn');
+      const brandHomeBtn = document.getElementById('gxBrandHomeBtn');
+      const brandLogo = document.getElementById('gxBrandLogo');
+      const brandFallback = document.getElementById('gxBrandFallback');
+      const drawerLogo = document.getElementById('gxDrawerLogo');
+      const drawer = document.getElementById('gxNavDrawer');
+      const closeBtn = document.getElementById('gxDrawerCloseBtn');
+      const skyLink = document.getElementById('gxLinkSky');
+      const searchBtn = document.getElementById('gxDrawerSearchBtn');
+      const searchWrap = document.getElementById('gxDrawerSearchWrap');
+      const searchInput = document.getElementById('gxDrawerSearchInput');
+      const missionJump = document.getElementById('gxDrawerMissionJump');
+      const navItems = Array.from(document.querySelectorAll('#gxDrawerNav .gx-nav-item'));
+      const views = Array.from(document.querySelectorAll('.gx-view'));
+
+      if (brandLogo && brandFallback) {
+        brandLogo.addEventListener('error', () => {
+          brandLogo.style.display = 'none';
+          brandFallback.style.display = 'block';
+        });
+      }
+      if (drawerLogo) {
+        drawerLogo.addEventListener('error', () => {
+          drawerLogo.style.display = 'none';
+        });
+      }
+
+      function unlockScroll() {
+        root.classList.remove('gx-scroll-lock');
+        document.body.classList.remove('gx-scroll-lock', 'drawer-open');
+        root.style.overflowY = 'auto';
+        document.body.style.overflow = 'visible';
+        document.body.style.overflowY = 'visible';
+      }
+
+      function openDrawer() {
+        drawer.classList.add('open');
+        drawer.setAttribute('aria-hidden', 'false');
+        menuBtn.setAttribute('aria-expanded', 'true');
+        root.classList.add('gx-scroll-lock');
+        root.style.overflowY = '';
+        document.body.style.overflow = '';
+      }
+
+      function closeDrawer() {
+        drawer.classList.remove('open');
+        drawer.setAttribute('aria-hidden', 'true');
+        menuBtn.setAttribute('aria-expanded', 'false');
+        unlockScroll();
+      }
+
+      function filterMenuItems() {
+        const q = (searchInput.value || '').trim().toLowerCase();
+        navItems.forEach((el) => {
+          if (!q) { el.style.display = ''; return; }
+          const haystack = `${el.textContent || ''} ${el.dataset.search || ''}`.toLowerCase();
+          el.style.display = haystack.includes(q) ? '' : 'none';
+        });
+        if (q) {
+          missionJump.textContent = `Search launches for "${searchInput.value.trim()}"`;
+          missionJump.style.display = 'block';
+        } else {
+          missionJump.style.display = 'none';
+        }
+      }
+
+      function setView(viewName, updateHash = true) {
+        const target = VALID_VIEWS.has(viewName) ? viewName : 'home';
+        views.forEach((v) => v.classList.toggle('active', v.dataset.view === target));
+        navItems.forEach((item) => {
+          if (item.dataset.nav) item.classList.toggle('active', item.dataset.nav === target);
+        });
+        closeDrawer();
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        if (updateHash) {
+          const nextHash = `#${target}`;
+          if (window.location.hash !== nextHash) {
+            history.pushState({ gxView: target }, '', nextHash);
+          }
+        }
+      }
+
+      menuBtn.addEventListener('click', openDrawer);
+      closeBtn.addEventListener('click', closeDrawer);
+      brandHomeBtn.addEventListener('click', () => setView('home'));
+      if (skyLink) {
+        skyLink.addEventListener('click', () => { closeDrawer(); });
+      }
+
+      searchBtn.addEventListener('click', () => {
+        const isOpen = searchWrap.classList.toggle('open');
+        searchBtn.setAttribute('aria-expanded', String(isOpen));
+        if (isOpen) searchInput.focus();
+        else { searchInput.value = ''; filterMenuItems(); }
+      });
+
+      searchInput.addEventListener('input', filterMenuItems);
+      missionJump.addEventListener('click', () => {
+        const q = searchInput.value.trim();
+        setView('launches');
+        const mSearch = document.getElementById('missionSearch');
+        if (mSearch && q) {
+          mSearch.value = q;
+          mSearch.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
+
+      navItems.forEach((item) => {
+        const target = item.dataset.nav;
+        if (target) item.addEventListener('click', () => setView(target));
+      });
+
+      document.querySelectorAll('[data-go-home]').forEach((btn) => {
+        btn.addEventListener('click', () => setView('home'));
+      });
+
+      document.querySelectorAll('.filter-buttons, .gallery-filters').forEach((row) => {
+        row.addEventListener('wheel', (e) => {
+          if (row.scrollWidth > row.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            row.scrollLeft += e.deltaY;
+            e.preventDefault();
+          }
+        }, { passive: false });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && drawer.classList.contains('open')) closeDrawer();
+      });
+
+      window.addEventListener('pageshow', () => { closeDrawer(); });
+
+      window.addEventListener('popstate', () => {
+        const v3d = document.getElementById('viewer3dModal');
+        const detail = document.getElementById('detailModal');
+        const aiPanel = document.getElementById('aiPanel');
+        if (v3d && v3d.style.display === 'flex') { v3d.style.display = 'none'; return; }
+        if (drawer.classList.contains('open')) { closeDrawer(); return; }
+        if (detail && (detail.classList.contains('active') || getComputedStyle(detail).display !== 'none')) {
+          const mc = document.getElementById('modalClose');
+          if (mc) mc.click(); else detail.classList.remove('active');
+          return;
+        }
+        if (aiPanel && (aiPanel.classList.contains('open') || getComputedStyle(aiPanel).display !== 'none')) {
+          const ac = document.getElementById('aiCloseBtn');
+          if (ac) ac.click(); else aiPanel.classList.remove('open');
+          return;
+        }
+        const h = (window.location.hash || '#home').replace('#', '').toLowerCase();
+        setView(VALID_VIEWS.has(h) ? h : 'home', false);
+      });
+
+      window.gxSetView = setView;
+      unlockScroll();
+      const initial = (window.location.hash || '#home').replace('#', '').toLowerCase();
+      setView(VALID_VIEWS.has(initial) ? initial : 'home', false);
+    })();
+  </script>
+
+  <!-- 3D Tilt Image Viewer (skips logo & UI icons) -->
+  <script>
+    (function () {
+      const modal = document.getElementById('viewer3dModal');
+      const stage = document.getElementById('viewer3dStage');
+      const img3d = document.getElementById('viewer3dImg');
+      const title3d = document.getElementById('viewer3dTitle');
+      const closeBtn = document.getElementById('close3dViewer');
+      let scale = 1, rotX = 0, rotY = 0;
+
+      function updateTransform() {
+        img3d.style.transform = `scale(${scale}) rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+      }
+
+      document.addEventListener('click', (e) => {
+        if (e.target.tagName === 'IMG' && e.target.id !== 'viewer3dImg') {
+          if (e.target.hasAttribute('data-no-3d') || e.target.closest('.gx-appbar, #gxNavDrawer')) return;
+          img3d.src = e.target.src;
+          title3d.textContent = e.target.alt || 'Deep Space 3D View';
+          scale = 1; rotX = 0; rotY = 0;
+          updateTransform();
+          modal.style.display = 'flex';
+        }
+      });
+
+      stage.addEventListener('mousemove', (e) => {
+        const rect = stage.getBoundingClientRect();
+        rotY = ((e.clientX - rect.left) / rect.width - 0.5) * 24;
+        rotX = -((e.clientY - rect.top) / rect.height - 0.5) * 24;
+        updateTransform();
+      });
+
+      stage.addEventListener('touchmove', (e) => {
+        if (!e.touches.length) return;
+        const rect = stage.getBoundingClientRect();
+        rotY = ((e.touches[0].clientX - rect.left) / rect.width - 0.5) * 24;
+        rotX = -((e.touches[0].clientY - rect.top) / rect.height - 0.5) * 24;
+        updateTransform();
+      }, { passive: true });
+
+      stage.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        scale = Math.min(3, Math.max(0.7, scale + (e.deltaY < 0 ? 0.15 : -0.15)));
+        updateTransform();
+      }, { passive: false });
+
+      document.getElementById('zoomIn3d').onclick = () => { scale = Math.min(3, scale + 0.25); updateTransform(); };
+      document.getElementById('zoomOut3d').onclick = () => { scale = Math.max(0.7, scale - 0.25); updateTransform(); };
+      document.getElementById('reset3d').onclick = () => { scale = 1; rotX = 0; rotY = 0; updateTransform(); };
+      closeBtn.onclick = () => { modal.style.display = 'none'; };
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+    })();
+  </script>
+
+  <script src="gx-ui-utils.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js');
+      });
+    }
+  </script>
+
+  <!-- Synced Theme Toggle (App Bar + Menu Drawer) -->
+  <script>
+    (function () {
+      const key = 'galaxy-x-theme';
+      const btn = document.getElementById('homeThemeToggle');
+      const homeIcon = document.getElementById('homeThemeIcon');
+      const drawerBtn = document.getElementById('gxDrawerThemeBtn');
+      const drawerIcon = document.getElementById('drawerThemeIcon');
+      const drawerLabel = document.getElementById('gxDrawerThemeLabel');
+      const metaTheme = document.getElementById('themeColorMeta');
+
+      const SUN_PATHS = '<circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />';
+      const MOON_PATHS = '<path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8Z" />';
+
+      function setTheme(t) {
+        const theme = t === 'light' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem(key, theme);
+        const iconMarkup = theme === 'dark' ? SUN_PATHS : MOON_PATHS;
+        const label = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+        if (homeIcon) homeIcon.innerHTML = iconMarkup;
+        if (drawerIcon) drawerIcon.innerHTML = iconMarkup;
+        if (btn) btn.setAttribute('aria-label', `Switch to ${label}`);
+        if (drawerLabel) drawerLabel.textContent = label;
+        if (metaTheme) metaTheme.setAttribute('content', theme === 'light' ? '#ffffff' : '#040912');
+      }
+
+      function toggleTheme() {
+        const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+        setTheme(cur === 'dark' ? 'light' : 'dark');
+      }
+
+      setTheme(localStorage.getItem(key) || 'dark');
+      if (btn) btn.addEventListener('click', toggleTheme);
+      if (drawerBtn) drawerBtn.addEventListener('click', toggleTheme);
+    })();
+  </script>
+  <script src="dash-live-video.js" defer></script>
+</body>
+</html>

@@ -7,19 +7,35 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 
-function getSkyImportMapHash() {
-  try {
-    const skyHtml = fs.readFileSync(path.join(__dirname, 'public', 'sky.html'), 'utf8');
-    const match = skyHtml.match(/<script\s+type=["']importmap["']>([\s\S]*?)<\/script>/i);
-    if (!match) return null;
-    const normalized = match[1].replace(/\r\n/g, '\n');
-    const digest = crypto.createHash('sha256').update(normalized, 'utf8').digest('base64');
-    return `'sha256-${digest}'`;
-  } catch {
-    return null;
+function getInlineScriptHashes() {
+  const candidates = [
+    path.join(__dirname, 'public', 'index.html'),
+    path.join(__dirname, 'public', 'sky.html'),
+    path.join(__dirname, 'mobile', 'index.html'),
+    path.join(__dirname, 'mobile', 'sky.html')
+  ];
+  const hashes = new Set();
+  const inlineScriptRe = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+
+  for (const filePath of candidates) {
+    try {
+      const html = fs.readFileSync(filePath, 'utf8');
+      let match;
+      while ((match = inlineScriptRe.exec(html)) !== null) {
+        const content = match[1];
+        if (!content) continue;
+        const normalized = content.replace(/\r\n/g, '\n');
+        const digest = crypto.createHash('sha256').update(normalized, 'utf8').digest('base64');
+        hashes.add(`'sha256-${digest}'`);
+      }
+    } catch {
+      // Skip missing HTML files
+    }
   }
+  return Array.from(hashes);
 }
-const skyImportMapHash = getSkyImportMapHash();
+
+const inlineScriptHashes = getInlineScriptHashes();
 const { getKnowledgeReply, formatKnowledgeContext } = require('./ai-knowledge');
 const { GoogleGenAI } = require('@google/genai');
 
@@ -32,6 +48,7 @@ function getGenAiClient(apiKey) {
   }
   return cachedGenAiClient;
 }
+
 const {
   apiEnvelope,
   createTimedCache,
@@ -40,6 +57,7 @@ const {
   parseIssResponse,
   parseLaunchesResponse
 } = require('./api-core');
+
 const app = express();
 app.use(express.json({ limit: '16kb' }));
 const PORT = process.env.PORT || 3000;
@@ -57,17 +75,41 @@ const ALLOWED_ORIGINS = new Set(
     .filter(Boolean)
 );
 
+function isLocalLanOrigin(origin) {
+  if (process.env.NODE_ENV === 'production') return false;
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname;
+    if (host === 'localhost' || host === '127.0.0.1') return true;
+    if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
+    if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
+    if (/^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 app.use(
   helmet({
     contentSecurityPolicy: {
       reportOnly: false,
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: skyImportMapHash ? ["'self'", skyImportMapHash] : ["'self'"],
+        scriptSrc: ["'self'", 'https://cdn.jsdelivr.net', ...inlineScriptHashes],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
-        connectSrc: ["'self'", 'https://api.wheretheiss.at', 'https://images-api.nasa.gov', 'https://science.nasa.gov', 'https://ll.thespacedevs.com', 'https://lldev.thespacedevs.com'],
+        connectSrc: [
+          "'self'",
+          'https://cdn.jsdelivr.net',
+          'https://api.wheretheiss.at',
+          'https://images-api.nasa.gov',
+          'https://science.nasa.gov',
+          'https://ll.thespacedevs.com',
+          'https://lldev.thespacedevs.com'
+        ],
         frameSrc: ["'self'", 'https://www.youtube-nocookie.com', 'https://www.youtube.com'],
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
@@ -82,7 +124,8 @@ app.use(
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || ALLOWED_ORIGINS.has(origin.replace(/\/+$/, ''))) {
+      const normalized = origin ? origin.replace(/\/+$/, '') : '';
+      if (!origin || ALLOWED_ORIGINS.has(normalized) || isLocalLanOrigin(normalized)) {
         return callback(null, true);
       }
       return callback(new Error('Origin not allowed by CORS'));
@@ -93,11 +136,34 @@ app.use(
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 120
+  max: 600
 });
 app.use('/api/', limiter);
 
-app.use(express.static(path.join(__dirname, 'public')));
+const publicDir = path.join(__dirname, 'public');
+const mobileDir = path.join(__dirname, 'mobile');
+const publicStatic = express.static(publicDir);
+const mobileStatic = express.static(mobileDir);
+const vendorStatic = express.static(path.join(publicDir, 'vendor'));
+
+function isMobileRequest(req) {
+  const ua = String(req.headers['user-agent'] || '');
+  return /Android|webOS|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+}
+
+// Shared vendor bundle + direct preview links for any screen: /mobile and /pc
+app.use('/vendor', vendorStatic);
+app.use('/mobile', mobileStatic);
+app.use('/pc', publicStatic);
+
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api/')) return next();
+  res.vary('User-Agent');
+  return isMobileRequest(req)
+    ? mobileStatic(req, res, next)
+    : publicStatic(req, res, next);
+});
+
 app.get('/api/health', (req, res) => {
   res.json(
     apiEnvelope({
@@ -114,7 +180,7 @@ app.get('/api/health', (req, res) => {
   );
 });
 
- // 1. NASA Astronomy Picture of the Day (APOD)
+// 1. NASA Astronomy Picture of the Day (APOD)
 const apodCache = createTimedCache(60 * 60 * 1000, 24 * 60 * 60 * 1000);
 
 app.get('/api/apod', async (req, res) => {
@@ -181,7 +247,7 @@ app.get('/api/apod', async (req, res) => {
   }
 });
 
- // 2. Global Upcoming Rocket Launches (All Countries)
+// 2. Global Upcoming Rocket Launches (All Countries)
 const launchesCache = createTimedCache(10 * 60 * 1000, 2 * 60 * 60 * 1000);
 
 function toDashboardLaunches(items) {
@@ -271,8 +337,10 @@ app.get('/api/launches', async (req, res) => {
   }
 });
 
- // 3. Live International Space Station (ISS) Tracker
-const issCache = createTimedCache(5 * 1000, 2 * 60 * 1000);
+// 3. Live International Space Station (ISS) Tracker
+// 10s fresh cache + 30m stale fallback + single-flight deduplication to avoid upstream throttling
+const issCache = createTimedCache(10 * 1000, 30 * 60 * 1000);
+let issInFlight = null;
 
 function toDashboardIss(d) {
   return {
@@ -284,15 +352,13 @@ function toDashboardIss(d) {
   };
 }
 
-app.get('/api/iss', async (req, res) => {
-  const fresh = issCache.getFresh();
-  if (fresh) return res.json(fresh.value);
-
-  try {
+async function fetchLiveIssPayload() {
+  if (issInFlight) return issInFlight;
+  issInFlight = (async () => {
     const raw = await fetchJsonWithRetry(
       'https://api.wheretheiss.at/v1/satellites/25544',
       { headers: { Accept: 'application/json', 'User-Agent': 'GalaxyX/1.0' } },
-      { timeoutMs: 8000, retries: 1 }
+      { timeoutMs: 10000, retries: 2, retryDelayMs: 700 }
     );
     const envelope = parseIssResponse(raw);
     if (!envelope) throw new Error('Invalid ISS telemetry payload');
@@ -302,6 +368,22 @@ app.get('/api/iss', async (req, res) => {
       ...envelope
     };
     issCache.set(payload, envelope.updatedAt);
+    return payload;
+  })();
+
+  try {
+    return await issInFlight;
+  } finally {
+    issInFlight = null;
+  }
+}
+
+app.get('/api/iss', async (req, res) => {
+  const fresh = issCache.getFresh();
+  if (fresh) return res.json(fresh.value);
+
+  try {
+    const payload = await fetchLiveIssPayload();
     return res.json(payload);
   } catch (err) {
     const stale = issCache.getStale();
@@ -330,9 +412,10 @@ app.get('/api/iss', async (req, res) => {
     );
   }
 });
-// 2. James Webb Space Telescope (JWST) API with 30-min Cache
+
+// 4. James Webb Space Telescope (JWST) API with 30-min Cache
 let jwstCache = { data: null, timestamp: 0 };
-const JWST_CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
+const JWST_CACHE_DURATION = 30 * 60 * 1000;
 
 app.get('/api/jwst', async (req, res) => {
   const apiKey = process.env.JWST_API_KEY;
@@ -343,7 +426,6 @@ app.get('/api/jwst', async (req, res) => {
     });
   }
 
-  // Return cached data if less than 30 minutes old
   if (jwstCache.data && Date.now() - jwstCache.timestamp < JWST_CACHE_DURATION) {
     return res.json({ ...jwstCache.data, cached: true });
   }
@@ -360,7 +442,8 @@ app.get('/api/jwst', async (req, res) => {
     res.status(500).json({ error: err.message, body: [] });
   }
 });
-// Rate-limited AI Q&A route (keeps API key strictly server-side in .env / Render)
+
+// 5. Rate-limited AI Q&A route (keeps API key strictly server-side in .env / Render)
 const askHits = new Map();
 app.post('/api/ask', async (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || 'local';
@@ -384,7 +467,7 @@ app.post('/api/ask', async (req, res) => {
     return res.status(400).json({ error: 'Please enter a question.' });
   }
 
-   const rawMode = String(req.body?.mode || 'kid').toLowerCase();
+  const rawMode = String(req.body?.mode || 'kid').toLowerCase();
   const mode = rawMode === 'pro' ? 'pro' : rawMode === 'student' ? 'student' : 'kid';
   const localReply = getKnowledgeReply(question, mode);
   const knowledgeContext = formatKnowledgeContext(`${question} ${objectName}`, mode);
@@ -402,12 +485,12 @@ app.post('/api/ask', async (req, res) => {
   }
 
   try {
-     const styleGuide =
+    const styleGuide =
       mode === 'pro'
         ? 'Answer in 3-5 clear, technically precise sentences. Today is late December 2026; use past tense for completed 2026 missions such as Artemis II.'
         : mode === 'student'
-          ? 'Answer in 3-5 clear high-school level sentences explaining the key physics or engineering. Today is late December 2026; use past tense for completed 2026 missions such as Artemis II.'
-          : 'Answer in 3-4 simple, accurate, kid-friendly sentences. Today is late December 2026; use past tense for completed 2026 missions such as Artemis II.';
+        ? 'Answer in 3-5 clear high-school level sentences explaining the key physics or engineering. Today is late December 2026; use past tense for completed 2026 missions such as Artemis II.'
+        : 'Answer in 3-4 simple, accurate, kid-friendly sentences. Today is late December 2026; use past tense for completed 2026 missions such as Artemis II.';
     const contextBlock = knowledgeContext
       ? `\nVerified Galaxy X reference notes:\n${knowledgeContext}\n`
       : '';
@@ -462,6 +545,7 @@ app.post('/api/ask', async (req, res) => {
     });
   }
 });
+
 app.listen(PORT, () => {
   console.log(`Galaxy X Mission Control running at http://localhost:${PORT}`);
 });

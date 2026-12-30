@@ -1,4 +1,4 @@
- const CACHE_NAME = 'galaxy-x-static-v4';
+ const CACHE_NAME = 'galaxy-x-static-v7';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -54,7 +54,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never serve cached /api/* data as live
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(
       fetch(request).catch(
@@ -76,7 +75,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Pages: network-first with cached shell fallback
   if (request.mode === 'navigate') {
     const fallbackPath = url.pathname.endsWith('/sky.html') ? '/sky.html' : '/index.html';
     event.respondWith(
@@ -93,7 +91,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Images/icons: cache-first
   if (request.destination === 'image') {
     event.respondWith(
       caches.match(request).then(
@@ -111,7 +108,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // CSS/JS: network-first so updates land quickly, cached copy if offline
   event.respondWith(
     fetch(request)
       .then((res) => {
@@ -123,4 +119,4 @@ self.addEventListener('fetch', (event) => {
       })
       .catch(() => caches.match(request))
   );
-}); 
+});

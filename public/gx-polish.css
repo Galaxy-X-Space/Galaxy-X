@@ -1,4 +1,4 @@
-*, *::before, *::after {
+ *, *::before, *::after {
   box-sizing: border-box;
 }
 
@@ -33,6 +33,180 @@ img, video, iframe, canvas {
 .gx-badge-simulated { background: rgba(168, 85, 247, 0.22); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.5); }
 .gx-badge-unavailable { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
 
+/* Live 2D ISS Orbital Ground-Track Map */
+.gx-iss-map-wrap {
+  margin: 12px 0 14px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(56, 189, 248, 0.30);
+  background: #040b18;
+}
+.gx-iss-map-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 11px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #7dd3fc;
+  background: rgba(10, 22, 46, 0.92);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+}
+.gx-iss-region {
+  color: #6ee7b7;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+#gxIssMapCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Next Global Launch Hero Banner */
+.gx-next-launch {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(15, 23, 42, 0.92));
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  box-shadow: 0 10px 28px rgba(2, 132, 199, 0.18);
+}
+.gx-nl-kicker {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #38bdf8;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.gx-nl-title {
+  font-size: 19px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.gx-nl-meta {
+  font-size: 13px;
+  color: #cbd5e1;
+  margin-top: 3px;
+}
+.gx-nl-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.gx-nl-cdlabel {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+.gx-nl-countdown {
+  margin-top: 0 !important;
+  font-size: 18px !important;
+  padding: 9px 16px !important;
+  min-width: 220px;
+}
+
+/* Live NASA Archive Search Bar in Mission Gallery */
+.gx-archive-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.gx-archive-bar input {
+  flex: 1;
+  min-width: 200px;
+  padding: 9px 13px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  background: rgba(2, 6, 23, 0.72);
+  color: #f8fafc;
+  font-size: 13px;
+  outline: none;
+}
+.gx-archive-bar input:focus {
+  border-color: #38bdf8;
+}
+
+/* Complete Light Mode Override (fixes unreadable dark cards when toggling Light Mode!) */
+html[data-theme="light"] body {
+  background: linear-gradient(180deg, #eef4fb 0%, #e2ebf6 100%) !important;
+  color: #0f172a !important;
+}
+html[data-theme="light"] .header h1,
+html[data-theme="light"] .card-header h2,
+html[data-theme="light"] .apod-body h3,
+html[data-theme="light"] .launch-name,
+html[data-theme="light"] .gallery-title,
+html[data-theme="light"] .gx-nl-title,
+html[data-theme="light"] .modal-body h2 {
+  color: #0f172a !important;
+}
+html[data-theme="light"] .card,
+html[data-theme="light"] .filter-bar,
+html[data-theme="light"] .mini-stat,
+html[data-theme="light"] .modal-content,
+html[data-theme="light"] .ai-panel {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08) !important;
+}
+html[data-theme="light"] .stat-box,
+html[data-theme="light"] .launch-card,
+html[data-theme="light"] .gallery-card,
+html[data-theme="light"] .modal-facts,
+html[data-theme="light"] .ai-msg.bot {
+  background: #f8fafc !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  color: #1e293b !important;
+}
+html[data-theme="light"] .gx-next-launch {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.14), #ffffff) !important;
+  border-color: rgba(2, 132, 199, 0.35) !important;
+}
+html[data-theme="light"] .apod-body p,
+html[data-theme="light"] .launch-meta,
+html[data-theme="light"] .gallery-desc,
+html[data-theme="light"] .gx-nl-meta,
+html[data-theme="light"] .modal-desc,
+html[data-theme="light"] .modal-facts ul {
+  color: #334155 !important;
+}
+html[data-theme="light"] .filter-btn,
+html[data-theme="light"] .gal-btn {
+  background: #e2e8f0 !important;
+  color: #1e293b !important;
+  border-color: #cbd5e1 !important;
+}
+html[data-theme="light"] .filter-btn.active,
+html[data-theme="light"] .gal-btn.active {
+  background: #0284c7 !important;
+  color: #ffffff !important;
+  border-color: #0284c7 !important;
+}
+html[data-theme="light"] #missionSearch,
+html[data-theme="light"] .gx-archive-bar input,
+html[data-theme="light"] .ai-input-row input {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+html[data-theme="light"] .countdown {
+  background: #0f172a !important;
+  color: #34d399 !important;
+}
+
 /* Accessible visible keyboard focus */
 :focus-visible {
   outline: 2px solid #38bdf8;
@@ -52,7 +226,6 @@ img, video, iframe, canvas {
     flex-wrap: wrap;
     gap: 8px;
   }
-
   .filter-bar, .gallery-filters, .agency-filters {
     display: flex;
     flex-wrap: nowrap;
@@ -61,21 +234,25 @@ img, video, iframe, canvas {
     padding-bottom: 6px;
     scrollbar-width: thin;
   }
-
   .filter-bar > *, .gallery-filters > *, .agency-filters > * {
     flex: 0 0 auto;
     white-space: nowrap;
   }
-
+  .gx-nl-right {
+    align-items: flex-start;
+    width: 100%;
+  }
+  .gx-nl-countdown {
+    width: 100%;
+  }
   #aiPanel, .ai-panel {
     width: min(calc(100vw - 16px), 380px) !important;
     max-width: calc(100vw - 16px) !important;
     max-height: 75dvh !important;
-    right: 8px !important;
-    bottom: 72px !important;
+    right: max(8px, env(safe-area-inset-right)) !important;
+    bottom: calc(72px + env(safe-area-inset-bottom)) !important;
+    box-sizing: border-box;
   }
-
-  /* Collapse 2-column and wide card grids on phones (fixes .grid-two overflow) */
   .grid-two, .gallery-grid, .launch-grid, #launchGrid {
     grid-template-columns: minmax(0, 1fr) !important;
     gap: 12px;
@@ -91,8 +268,6 @@ img, video, iframe, canvas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
-
-  /* Keep padding tight and respect phone notches / gesture bars */
   body {
     font-size: 14px;
     overflow-wrap: break-word;
@@ -103,8 +278,6 @@ img, video, iframe, canvas {
     padding-left: max(12px, env(safe-area-inset-left));
     padding-right: max(12px, env(safe-area-inset-right));
   }
-
-  /* Prevent mobile auto-zoom on inputs and improve tap targets */
   input, select, textarea {
     font-size: 16px;
     min-height: 44px;
@@ -112,11 +285,6 @@ img, video, iframe, canvas {
   }
   button, .gal-btn {
     min-height: 42px;
-  }
-
-  /* Fit embedded media, detail modal, and AI panel cleanly on phones */
-  img, iframe, video {
-    max-width: 100%;
   }
   #apodMedia iframe, #modalVideoBox iframe {
     width: 100%;
@@ -133,11 +301,6 @@ img, video, iframe, canvas {
     max-width: 100%;
     max-height: 90dvh;
     overflow-y: auto;
-    box-sizing: border-box;
-  }
-  #aiPanel, .ai-panel {
-    right: max(8px, env(safe-area-inset-right)) !important;
-    bottom: calc(72px + env(safe-area-inset-bottom)) !important;
     box-sizing: border-box;
   }
 }

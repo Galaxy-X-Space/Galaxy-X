@@ -1,4 +1,4 @@
-const waitGX = () => new Promise((res) => {
+ const waitGX = () => new Promise((res) => {
   const tick = () => (window.GX ? res(window.GX) : requestAnimationFrame(tick));
   tick();
 });
@@ -6,23 +6,56 @@ const waitGX = () => new Promise((res) => {
 waitGX().then((GX) => {
   const { THREE, renderer, earthMeshRef, starSpriteTex, registerItem } = GX;
 
-  // ---- 1. Adaptive Quality Toggle (HQ Bloom vs Smooth Low Mode) ----
-  const Q_KEY = "galaxy-x-quality";
-  let quality = localStorage.getItem(Q_KEY) || "high";
+  const TIERS = ["balanced", "ultra", "smooth"];
+  const TIER_CFG = {
+    ultra:    { label: "⚡ Ultra HDR", maxDpr: 2.0,  bloom: true,  bloomStr: 0.48 },
+    balanced: { label: "⚡ Balanced",  maxDpr: 1.5,  bloom: true,  bloomStr: 0.40 },
+    smooth:   { label: "⚡ Smooth 60", maxDpr: 1.25, bloom: false, bloomStr: 0.0 }
+  };
+
+  const Q_KEY = "galaxy-x-pc-quality-v2";
+  const isTouch = window.innerWidth < 860 || (navigator.maxTouchPoints || 0) > 0;
+  let quality = localStorage.getItem(Q_KEY) || (isTouch ? "smooth" : "balanced");
+  if (!TIER_CFG[quality]) quality = "balanced";
+
   const btnQ = document.createElement("button");
-  btnQ.type = "button"; btnQ.className = "btn";
-  function applyQ(q) {
-    quality = q;
-    localStorage.setItem(Q_KEY, q);
-    renderer.setPixelRatio(q === "high" ? Math.min(window.devicePixelRatio, 2) : 1);
-    if (GX.setBloom) GX.setBloom(q === "high");
-    btnQ.textContent = q === "high" ? "⚡ HQ" : "⚡ Low";
+  btnQ.type = "button";
+  btnQ.className = "btn";
+  btnQ.title = "Cycle graphics quality: Balanced -> Ultra HDR -> Smooth 60 FPS";
+
+  let bloomTimer = null;
+  function syncBloom(cfg) {
+    if (typeof GX.setBloom === "function") {
+      GX.setBloom(cfg.bloom, cfg.bloomStr);
+      return true;
+    }
+    return false;
   }
-  btnQ.addEventListener("click", () => applyQ(quality === "high" ? "low" : "high"));
-  document.querySelector(".controls").appendChild(btnQ);
+
+  function applyQ(q) {
+    quality = TIER_CFG[q] ? q : "balanced";
+    const cfg = TIER_CFG[quality];
+    localStorage.setItem(Q_KEY, quality);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cfg.maxDpr));
+    btnQ.textContent = cfg.label;
+    btnQ.classList.toggle("btn-primary", quality !== "smooth");
+
+    if (bloomTimer) { clearInterval(bloomTimer); bloomTimer = null; }
+    if (!syncBloom(cfg)) {
+      let tries = 0;
+      bloomTimer = setInterval(() => {
+        if (syncBloom(cfg) || ++tries > 80) { clearInterval(bloomTimer); bloomTimer = null; }
+      }, 100);
+    }
+  }
+
+  btnQ.addEventListener("click", () => {
+    const next = TIERS[(TIERS.indexOf(quality) + 1) % TIERS.length];
+    applyQ(next);
+  });
+  document.querySelector(".controls")?.appendChild(btnQ);
   applyQ(quality);
 
-  // ---- 2. Live ISS Beacon Orbiting 3D Earth ----
   let issLat = 20, issLon = 73, issLive = false;
   if (earthMeshRef) {
     const issDot = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -34,7 +67,7 @@ waitGX().then((GX) => {
     earthMeshRef.add(issDot);
 
     registerItem({
-      mesh: issHit, zone: "solar", cat: "mission", labelText: "ISS", labelClass: "gal", yOffset: 1.0,
+      mesh: issHit, zone: "solar", cat: "mission", labelText: "ISS", labelClass: "gal", yOffset: 1.1,
       data: {
         name: "International Space Station (ISS)", type: "Orbital Research Laboratory",
         distance: "~408 km above Earth", size: "~109 m wide", mass: "~420 metric tons", extra: "~27,600 km/h · ~92 min orbit",
@@ -47,7 +80,7 @@ waitGX().then((GX) => {
     });
 
     const placeISS = (latDeg, lonDeg) => {
-      const r = 2.85;
+      const r = 2.95;
       const phi = (90 - latDeg) * (Math.PI / 180);
       const theta = (lonDeg + 180) * (Math.PI / 180);
       issDot.position.set(-r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
@@ -82,7 +115,6 @@ waitGX().then((GX) => {
     });
   }
 
-  // ---- 3. Real Interactive Custom Question Box inside #aiBox ----
   const aiBox = document.getElementById("aiBox");
   const aiText = document.getElementById("aiText");
   if (aiBox && aiText) {

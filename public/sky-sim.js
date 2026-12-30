@@ -6,27 +6,34 @@
 waitGX().then((GX) => {
   const { THREE, camera, controls, planets, galaxyGroup, catalog, selectObject } = GX;
 
+  // Approximate J2000 mean circular orbital longitudes (degrees) & sidereal periods (days)
   const ORB = {
-    Mercury: { L0: 252.25, P: 87.969 }, Venus:   { L0: 181.98, P: 224.701 },
-    Earth:   { L0: 100.46, P: 365.256 }, Mars:    { L0: 355.45, P: 686.980 },
-    Jupiter: { L0: 34.40,  P: 4332.589 }, Saturn:  { L0: 49.94,  P: 10759.22 },
-    Uranus:  { L0: 313.23, P: 30688.5 }, Neptune: { L0: 304.88, P: 60182.0 },
+    Mercury: { L0: 252.25, P: 87.969 },
+    Venus:   { L0: 181.98, P: 224.701 },
+    Earth:   { L0: 100.46, P: 365.256 },
+    Mars:    { L0: 355.45, P: 686.980 },
+    Jupiter: { L0: 34.40,  P: 4332.589 },
+    Saturn:  { L0: 49.94,  P: 10759.22 },
+    Uranus:  { L0: 313.23, P: 30688.5 },
+    Neptune: { L0: 304.88, P: 60182.0 },
     'Pluto & Kuiper Belt': { L0: 238.92, P: 90560.0 }
   };
   const J2000 = Date.UTC(2000, 0, 1, 12, 0, 0);
-  const nowDays = (Date.now() - J2000) / 86400000;
+
   let simOffsetDays = 0;
-  let daysPerSec = 1;
+  let daysPerSec = 0;
+  let isLiveRealTime = false;
   let ephemerisMode = false;
   GX.overridePlanetAngles = false;
 
   function applyOrbitalPositions() {
     if (!ephemerisMode) return;
-    const totalD = nowDays + simOffsetDays;
+    const currentDays = (Date.now() - J2000) / 86400000;
+    const totalD = isLiveRealTime ? currentDays : (currentDays + simOffsetDays);
     planets.forEach((p) => {
       const o = ORB[p.mesh.userData?.name];
       if (!o) return;
-      const deg = (o.L0 + (360 * totalD) / o.P) % 360;
+      const deg = (((o.L0 + (360 * totalD) / o.P) % 360) + 360) % 360;
       p.angle = (deg * Math.PI) / 180;
       const inc = p.incl || 0;
       p.group.position.set(
@@ -37,55 +44,133 @@ waitGX().then((GX) => {
     });
   }
 
+  // ---- Time-Warp & Real-Time Live Ephemeris Bar (sits safely above TV Bar with high z-index) ----
   const simBar = document.createElement("div");
   simBar.id = "gx-sim-bar";
-  simBar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:64px;z-index:22;display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--border);backdrop-filter:blur(10px);font-size:0.72rem;flex-wrap:wrap;max-width:calc(100vw - 24px);justify-content:center;";
+  simBar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:72px;z-index:9720;display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--border);backdrop-filter:blur(10px);font-size:0.72rem;flex-wrap:wrap;max-width:calc(100vw - 24px);justify-content:center;";
   simBar.innerHTML = `
-    <button id="simModeBtn" class="btn btn-primary" type="button" style="padding:2px 8px;font-size:0.68rem;" title="Toggle Panoramic Showcase vs Real J2000 Date Orbits">✨ Showcase</button>
-    <span id="simDate" style="font-weight:700;min-width:86px;text-align:center;"></span>
+    <button id="simModeBtn" class="btn btn-primary" type="button" style="padding:2px 8px;font-size:0.68rem;" title="Toggle Panoramic Showcase vs Real J2000 Orbits">✨ Showcase</button>
+    <span id="simDate" style="font-weight:700;min-width:96px;text-align:center;"></span>
     <button class="btn" data-spd="-30" type="button" style="padding:2px 7px;font-size:0.68rem;">⏪</button>
-    <button class="btn" data-spd="0.0000116" type="button" style="padding:2px 7px;font-size:0.68rem;">Live</button>
-    <button class="btn btn-primary" data-spd="1" type="button" style="padding:2px 7px;font-size:0.68rem;">1d/s</button>
+    <button id="btnLiveTime" class="btn" data-spd="live" type="button" style="padding:2px 8px;font-size:0.68rem;" title="Jump to exact current real-time planet positions">● Live</button>
+    <button class="btn" data-spd="1" type="button" style="padding:2px 7px;font-size:0.68rem;">1d/s</button>
     <button class="btn" data-spd="30" type="button" style="padding:2px 7px;font-size:0.68rem;">1mo/s</button>
     <button class="btn" data-spd="365" type="button" style="padding:2px 7px;font-size:0.68rem;">1yr/s</button>
     <input id="simScrub" type="range" min="-3650" max="3650" value="0" style="width:82px;accent-color:var(--accent);" title="Scrub days from today (Real J2000 Ephemeris)" />
   `;
   document.body.appendChild(simBar);
+
   const simModeBtn = simBar.querySelector("#simModeBtn");
   const simDate = simBar.querySelector("#simDate");
   const simScrub = simBar.querySelector("#simScrub");
+  const btnLiveTime = simBar.querySelector("#btnLiveTime");
+
+  // Keep simBar cleanly positioned above #gx-tv-bar so it is never covered on any window size
+  function positionSimBar() {
+    const tvBar = document.getElementById("gx-tv-bar");
+    const tvH = tvBar && tvBar.offsetHeight > 0 ? tvBar.offsetHeight : 0;
+    simBar.style.bottom = `${Math.max(20, tvH + 10)}px`;
+  }
+  setTimeout(positionSimBar, 150);
+  window.addEventListener("resize", positionSimBar);
+
+  function clearSpeedHighlights() {
+    simBar.querySelectorAll("button[data-spd]").forEach((x) => {
+      x.classList.remove("btn-primary");
+      x.style.background = "";
+      x.style.color = "";
+      x.style.borderColor = "";
+    });
+  }
+
+  function updateDateUI() {
+    const d = new Date(Date.now() + (isLiveRealTime ? 0 : simOffsetDays * 86400000));
+    const dateStr = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    if (isLiveRealTime && ephemerisMode) {
+      const hh = String(d.getUTCHours()).padStart(2, "0");
+      const mm = String(d.getUTCMinutes()).padStart(2, "0");
+      const ss = String(d.getUTCSeconds()).padStart(2, "0");
+      simDate.textContent = `${dateStr} · ${hh}:${mm}:${ss}Z`;
+      simDate.style.color = "#34d399";
+    } else {
+      simDate.textContent = dateStr;
+      simDate.style.color = "";
+    }
+  }
 
   function setEphemerisMode(on) {
     ephemerisMode = Boolean(on);
     GX.overridePlanetAngles = ephemerisMode;
     simModeBtn.textContent = ephemerisMode ? "📅 Real Date" : "✨ Showcase";
     simModeBtn.classList.toggle("btn-primary", !ephemerisMode);
-    if (ephemerisMode) applyOrbitalPositions();
-    else if (typeof GX.restoreShowcaseAngles === "function") GX.restoreShowcaseAngles();
+    if (ephemerisMode) {
+      applyOrbitalPositions();
+    } else {
+      isLiveRealTime = false;
+      clearSpeedHighlights();
+      if (typeof GX.restoreShowcaseAngles === "function") GX.restoreShowcaseAngles();
+    }
+    updateDateUI();
   }
 
-  function updateDateUI() {
-    const d = new Date(Date.now() + simOffsetDays * 86400000);
-    simDate.textContent = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  function activateLiveMode() {
+    isLiveRealTime = true;
+    simOffsetDays = 0;
+    daysPerSec = 0;
+    simScrub.value = "0";
+    clearSpeedHighlights();
+    btnLiveTime.classList.add("btn-primary");
+    btnLiveTime.style.background = "#10b981";
+    btnLiveTime.style.color = "#03150e";
+    btnLiveTime.style.borderColor = "#34d399";
+    if (typeof GX.setPaused === "function" && GX.getState().paused) {
+      GX.setPaused(false);
+    }
+    setEphemerisMode(true);
+    applyOrbitalPositions();
+    updateDateUI();
   }
+
   updateDateUI();
 
-  simModeBtn.addEventListener("click", () => setEphemerisMode(!ephemerisMode));
+  simModeBtn.addEventListener("click", () => {
+    if (ephemerisMode) {
+      setEphemerisMode(false);
+    } else {
+      activateLiveMode();
+    }
+  });
+
   simBar.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-spd]");
     if (!b) return;
-    daysPerSec = parseFloat(b.dataset.spd);
-    simBar.querySelectorAll("button[data-spd]").forEach((x) => x.classList.remove("btn-primary"));
+    const raw = b.dataset.spd;
+    if (raw === "live") {
+      activateLiveMode();
+      return;
+    }
+    isLiveRealTime = false;
+    daysPerSec = parseFloat(raw);
+    clearSpeedHighlights();
     b.classList.add("btn-primary");
-    if (Math.abs(daysPerSec) >= 30 || daysPerSec < 0) setEphemerisMode(true);
+    if (typeof GX.setPaused === "function" && GX.getState().paused) {
+      GX.setPaused(false);
+    }
+    setEphemerisMode(true);
+    updateDateUI();
   });
+
   simScrub.addEventListener("input", () => {
+    isLiveRealTime = false;
     simOffsetDays = parseFloat(simScrub.value);
+    daysPerSec = 0;
+    clearSpeedHighlights();
     if (!ephemerisMode) setEphemerisMode(true);
     applyOrbitalPositions();
     updateDateUI();
   });
 
+  // ---- Top Bar Buttons: Compare, Constellations, Spaceship Mode ----
   const topControls = document.querySelector(".controls");
   const btnCompare = document.createElement("button");
   btnCompare.type = "button"; btnCompare.className = "btn"; btnCompare.textContent = "📏 Compare";
@@ -122,6 +207,7 @@ waitGX().then((GX) => {
     btnConst.classList.toggle("btn-primary", constOn);
   });
 
+  // ---- Side-by-Side Size Comparator Modal ----
   const COMP_DATA = [
     { name: "Moon", km: 3474, col: "#b8b4ad" },
     { name: "Pluto", km: 2377, col: "#cbb6a2" },
@@ -140,7 +226,7 @@ waitGX().then((GX) => {
     { name: "Andromeda (M31)", km: 1.44e18, col: "#a5b4fc" }
   ];
   const modal = document.createElement("div");
-  modal.style.cssText = "position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(2,6,16,0.78);backdrop-filter:blur(8px);padding:16px;";
+  modal.style.cssText = "position:fixed;inset:0;z-index:9800;display:none;align-items:center;justify-content:center;background:rgba(2,6,16,0.78);backdrop-filter:blur(8px);padding:16px;";
   const opts = COMP_DATA.map((d, i) => `<option value="${i}">${d.name}</option>`).join("");
   modal.innerHTML = `
     <div style="width:min(540px,100%);background:var(--surface-solid);border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:var(--shadow);">
@@ -191,9 +277,10 @@ waitGX().then((GX) => {
   modal.querySelector("#cmpClose").addEventListener("click", () => { modal.style.display = "none"; });
   cmpA.addEventListener("change", drawCompare); cmpB.addEventListener("change", drawCompare);
 
+  // ---- Spaceship Free-Fly Mode (WASD/QE + Touch Pad) ----
   let shipOn = false, keys = {}, activePadKey = null, yaw = 0, pitch = 0, dragLook = false, lastPt = { x: 0, y: 0 };
   const pad = document.createElement("div");
-  pad.style.cssText = "position:fixed;left:14px;bottom:106px;z-index:26;display:none;gap:4px;flex-wrap:wrap;width:130px;background:var(--surface);padding:6px;border-radius:14px;border:1px solid var(--border);";
+  pad.style.cssText = "position:fixed;left:14px;bottom:112px;z-index:9720;display:none;gap:4px;flex-wrap:wrap;width:130px;background:var(--surface);padding:6px;border-radius:14px;border:1px solid var(--border);";
   pad.innerHTML = `<button class="btn" data-k="w" style="flex:1">▲</button><button class="btn" data-k="s" style="flex:1">▼</button><button class="btn" data-k="a" style="flex:1">◄</button><button class="btn" data-k="d" style="flex:1">►</button><button class="btn" data-k="e" style="flex:1">Up</button><button class="btn" data-k="q" style="flex:1">Dn</button>`;
   document.body.appendChild(pad);
 
@@ -228,6 +315,7 @@ waitGX().then((GX) => {
     }
   });
 
+  // ---- Shareable ?focus= Button & Auto-Jump on Load ----
   const actions = document.querySelector(".card-actions");
   if (actions) {
     const shareBtn = document.createElement("button");
@@ -249,13 +337,25 @@ waitGX().then((GX) => {
     if (hit) setTimeout(() => selectObject(hit.mesh), 450);
   }
 
+  // ---- Per-Frame Simulator Hook ----
   const fwdVec = new THREE.Vector3(), sideVec = new THREE.Vector3();
+  let lastClockDraw = 0;
   GX.hooks.push((dt) => {
-    if (!GX.getState().paused) {
-      simOffsetDays += daysPerSec * dt;
-      if (ephemerisMode) applyOrbitalPositions();
+    const now = performance.now();
+    if (!GX.getState().paused && ephemerisMode) {
+      if (!isLiveRealTime && daysPerSec !== 0) {
+        simOffsetDays += daysPerSec * dt;
+        const clamped = Math.max(-3650, Math.min(3650, Math.round(simOffsetDays)));
+        simScrub.value = String(clamped);
+      }
+      applyOrbitalPositions();
+    }
+
+    if (now - lastClockDraw >= 250) {
+      lastClockDraw = now;
       updateDateUI();
     }
+
     simBar.style.display = GX.getState().activeZone === "solar" ? "flex" : "none";
 
     if (shipOn) {

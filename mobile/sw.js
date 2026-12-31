@@ -1,8 +1,11 @@
- const CACHE_NAME = 'galaxy-x-mobile-v5';
+ const CACHE_NAME = 'galaxy-x-mobile-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
   './sky.html',
+  './earth.html',
+  './earth.css',
+  './earth-main.js',
   './style.css',
   './gx-polish.css',
   './gx-ui-utils.js',
@@ -71,7 +74,11 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (request.mode === 'navigate') {
-    const fallbackPath = url.pathname.endsWith('/sky.html') ? './sky.html' : './index.html';
+    const fallbackPath = url.pathname.endsWith('/sky.html')
+      ? './sky.html'
+      : url.pathname.endsWith('/earth.html')
+        ? './earth.html'
+        : './index.html';
     event.respondWith(
       fetch(request)
         .then((res) => {

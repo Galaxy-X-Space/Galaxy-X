@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#02050d" />
+  <title>Galaxy X — Live Earth Orbital View</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./earth.css" />
+</head>
+<body>
+  <div id="earthCanvasWrap" aria-label="Interactive 3D Live Earth"></div>
+
+  <!-- Minimalist Dark Glass Top Header -->
+  <header class="le-topbar">
+    <div class="le-top-left">
+      <a href="./index.html" class="le-icon-btn" aria-label="Back to Home" title="Back to Home">&#8249;</a>
+      <div class="le-title-group">
+        <div class="le-title">Live Earth</div>
+        <div class="le-sub"><span class="le-live-dot"></span> <span id="leUtcClock">--:--:-- UTC</span></div>
+      </div>
+    </div>
+    <div class="le-top-right">
+      <button id="btnLiveCam" class="le-pill-btn" type="button">Live Cam</button>
+      <a href="./sky.html" class="le-pill-btn le-pill-accent">3D Space</a>
+    </div>
+  </header>
+
+  <!-- Floating Live ISS Telemetry Strip -->
+  <section class="le-telemetry" id="leTelemetry" aria-live="polite">
+    <div class="le-tel-item">
+      <span class="le-tel-k">ISS LAT</span>
+      <span class="le-tel-v" id="leLat">--</span>
+    </div>
+    <div class="le-tel-item">
+      <span class="le-tel-k">ISS LON</span>
+      <span class="le-tel-v" id="leLon">--</span>
+    </div>
+    <div class="le-tel-item">
+      <span class="le-tel-k">ALT</span>
+      <span class="le-tel-v" id="leAlt">408 km</span>
+    </div>
+    <div class="le-tel-item">
+      <span class="le-tel-k">ORBIT</span>
+      <span class="le-tel-v le-tel-badge" id="leState">LIVE</span>
+    </div>
+  </section>
+
+  <!-- Collapsible Live Space-to-Earth Video Drawer -->
+  <aside id="leCamDrawer" class="le-cam-drawer" aria-label="Live Earth Camera Feeds">
+    <div class="le-cam-head">
+      <span class="le-cam-title"><span class="le-live-dot"></span> LIVE ISS EARTH CAMERAS</span>
+      <button id="btnCloseCam" class="le-close-btn" type="button" aria-label="Close Live Camera">&times;</button>
+    </div>
+    <div class="le-cam-tabs" id="leCamTabs">
+      <button type="button" class="le-cam-tab active" data-vid="1NnJYU17ulc">NASA ISS HD</button>
+      <button type="button" class="le-cam-tab" data-vid="fO9e9jnhYK8">Sen 4K Earth</button>
+      <button type="button" class="le-cam-tab" data-vid="-7rurBIgjgw">NASA Cam 2</button>
+    </div>
+    <div class="le-cam-frame">
+      <iframe id="leCamIframe" title="Live Earth from Space" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    </div>
+  </aside>
+
+  <!-- Compact Bottom Controls Drawer (Layers & Graphics) -->
+  <aside id="leSettingsSheet" class="le-sheet" aria-label="Live Earth Layer Controls">
+    <div class="le-sheet-head">
+      <span>Orbital Layers &amp; Lighting</span>
+      <button id="btnCloseSheet" class="le-close-btn" type="button" aria-label="Close Settings">&times;</button>
+    </div>
+    <div class="le-sheet-grid">
+      <button id="btnSyncUtc" class="le-chip active" type="button">Live UTC Sun</button>
+      <button id="btnSpinGlobe" class="le-chip" type="button">Auto Orbit</button>
+      <button id="btnClouds" class="le-chip active" type="button">Clouds</button>
+      <button id="btnCities" class="le-chip active" type="button">City Lights</button>
+      <button id="btnAuroras" class="le-chip active" type="button">Auroras</button>
+      <button id="btnOrbitLine" class="le-chip active" type="button">ISS Track</button>
+      <button id="btnSatModel" class="le-chip active" type="button">3D Satellite</button>
+      <button id="btnQuality" class="le-chip active" type="button">Smooth 60</button>
+    </div>
+    <div class="le-slider-row">
+      <label for="leTimeSlider">Solar Time Offset (<span id="leOffsetLabel">Live</span>)</label>
+      <input id="leTimeSlider" type="range" min="-12" max="12" step="0.25" value="0" />
+    </div>
+  </aside>
+
+  <!-- Sleek Portrait Quick-Jump & Dock Bar -->
+  <nav class="le-bottom-dock" aria-label="Live Earth Camera Presets">
+    <div class="le-preset-strip">
+      <button class="le-preset active" type="button" data-view="horizon">Satellite</button>
+      <button class="le-preset" type="button" data-view="iss">Track ISS</button>
+      <button class="le-preset" type="button" data-view="india">India</button>
+      <button class="le-preset" type="button" data-view="europe">Europe</button>
+      <button class="le-preset" type="button" data-view="americas">Americas</button>
+      <button class="le-preset" type="button" data-view="globe">Full Globe</button>
+      <button class="le-preset" type="button" data-view="night">Night Lights</button>
+    </div>
+    <div class="le-dock-actions">
+      <a href="./index.html" class="le-dock-btn" aria-label="Home">Home</a>
+      <button id="btnFocusIss" class="le-dock-btn le-dock-primary" type="button">Focus ISS</button>
+      <button id="btnToggleSpin" class="le-dock-btn" type="button">Spin</button>
+      <button id="btnOpenSheet" class="le-dock-btn" type="button">Layers</button>
+    </div>
+  </nav>
+
+  <script type="module" src="./earth-main.js"></script>
+</body>
+</html>

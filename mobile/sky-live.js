@@ -6,51 +6,56 @@
 waitGX().then((GX) => {
   const { THREE, renderer, earthMeshRef, starSpriteTex, registerItem } = GX;
 
-  // ---- 1. Adaptive Quality Toggle (Mobile defaults to Smooth 60 FPS; fixes Bloom load race) ----
-  const isTouchPhone = window.innerWidth < 900 || (navigator.maxTouchPoints || 0) > 0;
-  const Q_KEY = "galaxy-x-quality-v3";
-  let quality = localStorage.getItem(Q_KEY) || (isTouchPhone ? "smooth" : "high");
-  const btnQ = document.createElement("button");
-  btnQ.type = "button"; btnQ.className = "btn";
-  btnQ.title = "Switch between Smooth 60 FPS and HQ Bloom";
+  // Mobile-first 3-tier graphics switcher (defaults to Smooth 60 FPS on phones!)
+  const TIERS = ["smooth", "balanced", "ultra"];
+  const TIER_CFG = {
+    smooth:   { label: "⚡ Smooth 60",  maxDpr: 1.35, bloom: false, bloomStr: 0.0 },
+    balanced: { label: "⚡ HDR Glow",   maxDpr: 1.5,  bloom: true,  bloomStr: 0.36 },
+    ultra:    { label: "⚡ Ultra HDR",  maxDpr: 2.0,  bloom: true,  bloomStr: 0.44 }
+  };
 
-  let bloomSyncTimer = null;
-  function syncBloom() {
+  const Q_KEY = "galaxy-x-mob-quality-v2";
+  let quality = localStorage.getItem(Q_KEY) || "smooth";
+  if (!TIER_CFG[quality]) quality = "smooth";
+
+  const btnQ = document.createElement("button");
+  btnQ.type = "button";
+  btnQ.className = "btn";
+  btnQ.title = "Switch Mobile Performance: Smooth 60 -> HDR Glow -> Ultra HDR";
+
+  let bloomTimer = null;
+  function syncBloom(cfg) {
     if (typeof GX.setBloom === "function") {
-      GX.setBloom(quality === "high");
+      GX.setBloom(cfg.bloom, cfg.bloomStr);
       return true;
     }
     return false;
   }
 
   function applyQ(q) {
-    quality = q === "high" ? "high" : "smooth";
+    quality = TIER_CFG[q] ? q : "smooth";
+    const cfg = TIER_CFG[quality];
     localStorage.setItem(Q_KEY, quality);
-    const maxDpr = quality === "high" ? 2 : (isTouchPhone ? 1.25 : 1.5);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
-    btnQ.textContent = quality === "high" ? "HQ Bloom" : "Smooth";
-    btnQ.classList.toggle("btn-primary", quality === "smooth");
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cfg.maxDpr));
+    btnQ.textContent = cfg.label;
+    btnQ.classList.toggle("btn-primary", quality !== "smooth");
 
-    if (bloomSyncTimer) {
-      clearInterval(bloomSyncTimer);
-      bloomSyncTimer = null;
-    }
-    if (!syncBloom()) {
+    if (bloomTimer) { clearInterval(bloomTimer); bloomTimer = null; }
+    if (!syncBloom(cfg)) {
       let tries = 0;
-      bloomSyncTimer = setInterval(() => {
-        if (syncBloom() || ++tries > 80) {
-          clearInterval(bloomSyncTimer);
-          bloomSyncTimer = null;
-        }
+      bloomTimer = setInterval(() => {
+        if (syncBloom(cfg) || ++tries > 80) { clearInterval(bloomTimer); bloomTimer = null; }
       }, 100);
     }
   }
 
-  btnQ.addEventListener("click", () => applyQ(quality === "high" ? "smooth" : "high"));
+  btnQ.addEventListener("click", () => {
+    applyQ(TIERS[(TIERS.indexOf(quality) + 1) % TIERS.length]);
+  });
   document.querySelector(".controls")?.appendChild(btnQ);
   applyQ(quality);
 
-  // ---- 2. Live ISS Beacon Orbiting 3D Earth ----
+  // Live ISS Beacon Orbiting 3D Earth
   let issLat = 20, issLon = 73, issLive = false;
   if (earthMeshRef) {
     const issDot = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -62,20 +67,20 @@ waitGX().then((GX) => {
     earthMeshRef.add(issDot);
 
     registerItem({
-      mesh: issHit, zone: "solar", cat: "mission", labelText: "ISS", labelClass: "gal", yOffset: 1.0,
+      mesh: issHit, zone: "solar", cat: "mission", labelText: "ISS", labelClass: "gal", yOffset: 1.1,
       data: {
         name: "International Space Station (ISS)", type: "Orbital Research Laboratory",
         distance: "~408 km above Earth", size: "~109 m wide", mass: "~420 metric tons", extra: "~27,600 km/h · ~92 min orbit",
         viewDist: 6.5, fact: "Astronauts onboard the ISS experience roughly 16 sunrises and 16 sunsets every single day!",
-        comp: "Modular pressurized research labs, docking ports, robotic arms, and huge solar array wings.",
+        comp: "Pressurized research labs, docking ports, robotic arms, and huge solar array wings.",
         disc: "Continuously inhabited by international crews since November 2000.",
-        view: "Looks like a bright steady star gliding smoothly across the evening or dawn sky—check your home tracker tab for live coords.",
+        view: "Looks like a bright steady star gliding across the dawn or evening sky.",
         ai: "The ISS is a floating space house zooming faster than a speeding bullet around Earth!"
       }
     });
 
     const placeISS = (latDeg, lonDeg) => {
-      const r = 3.75;
+      const r = 2.95;
       const phi = (90 - latDeg) * (Math.PI / 180);
       const theta = (lonDeg + 180) * (Math.PI / 180);
       issDot.position.set(-r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
@@ -105,18 +110,17 @@ waitGX().then((GX) => {
       if (!issLive) {
         demoT += dt * 0.45;
         placeISS(Math.sin(demoT) * 51.6, ((demoT * 58) % 360) - 180);
-        issHit.userData.extra = "Simulated path (live feed offline)";
       }
     });
   }
 
-  // ---- 3. Real Interactive Custom Question Box inside #aiBox ----
+  // Interactive Custom AI Question Box inside #aiBox
   const aiBox = document.getElementById("aiBox");
   const aiText = document.getElementById("aiText");
   if (aiBox && aiText) {
     const form = document.createElement("form");
     form.style.cssText = "display:flex;gap:5px;margin-top:8px;";
-    form.innerHTML = `<input id="aiCustomQ" type="text" maxlength="240" placeholder="Ask anything about this..." style="flex:1;padding:6px 9px;border-radius:8px;border:1px solid var(--border);background:var(--btn-bg, rgba(255,255,255,0.08));color:var(--text);font-size:0.78rem;outline:none;" /><button class="btn btn-primary" type="submit" style="padding:5px 10px;">Ask</button>`;
+    form.innerHTML = `<input id="aiCustomQ" type="text" maxlength="240" placeholder="Ask anything about this..." style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:0.84rem;outline:none;" /><button class="btn btn-primary" type="submit" style="padding:6px 12px;">Ask</button>`;
     aiBox.appendChild(form);
     const input = form.querySelector("#aiCustomQ");
 
@@ -134,13 +138,10 @@ waitGX().then((GX) => {
           body: JSON.stringify({ object: d.name, type: d.type, question: q })
         });
         const data = await res.json();
-        if (res.ok && data.answer) {
-          aiText.textContent = data.answer;
-        } else {
-          aiText.textContent = (data.error || "Live AI isn't configured yet.") + " " + (d.ai || "");
-        }
+        if (res.ok && data.answer) aiText.textContent = data.answer;
+        else aiText.textContent = (data.error || "Live AI unavailable.") + " " + (d.ai || "");
       } catch {
-        aiText.textContent = "Live AI route unreachable—showing built-in note: " + (d.ai || "");
+        aiText.textContent = "Showing built-in note: " + (d.ai || "");
       }
     });
   }

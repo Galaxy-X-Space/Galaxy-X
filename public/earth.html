@@ -1,0 +1,159 @@
+ <!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#010308" />
+  <title>Galaxy X — Live Earth 3D Satellite Globe</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css" />
+  <link rel="stylesheet" href="./earth.css" />
+</head>
+<body>
+  <!-- Deep-Space Twinkling Starfield behind the transparent 3D Globe -->
+  <canvas id="earthStarBg" aria-hidden="true"></canvas>
+
+  <!-- Main WebGL 3D Satellite Globe Canvas -->
+  <div id="earthMap" aria-label="Interactive 3D Satellite Earth"></div>
+
+  <!-- Helpful Error Notice (only shown if CSP or offline blocks the map library) -->
+  <div id="geNotice" class="ge-notice" role="alert"></div>
+
+  <!-- Google Earth Style Floating Top Search Bar -->
+  <header class="ge-topbar">
+    <a href="./index.html" class="ge-circle-btn" aria-label="Back to Home" title="Back to Home">&#8249;</a>
+    <form id="geSearchForm" class="ge-search-wrap" autocomplete="off">
+      <svg class="ge-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="7.5" />
+        <line x1="16.5" y1="16.5" x2="21" y2="21" />
+      </svg>
+      <input id="geSearchInput" type="search" placeholder="Search Earth (city, place, landmark)..." aria-label="Search Earth" />
+      <button id="geSearchClear" class="ge-clear-btn" type="button" aria-label="Clear search">&times;</button>
+      <div id="geSearchResults" class="ge-search-results" role="listbox"></div>
+    </form>
+    <button id="btnLiveCam" class="ge-circle-btn ge-cam-pill" type="button" aria-label="Live ISS Camera" title="Live ISS Earth Camera">
+      <span class="ge-live-dot"></span>
+    </button>
+  </header>
+
+  <!-- Google Earth Style Right Floating Tool Stack -->
+  <aside class="ge-side-tools" aria-label="Globe Controls">
+    <button id="btnToggle3D" class="ge-tool-btn active" type="button" title="Toggle 3D Tilt">3D</button>
+    <button id="btnCompass" class="ge-tool-btn" type="button" title="Reset North">
+      <svg id="geCompassSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="12 3 15.5 12 12 10.5 8.5 12 12 3" fill="#ef4444" stroke="none" />
+        <polygon points="12 21 15.5 12 12 13.5 8.5 12 12 21" fill="#e2e8f0" stroke="none" />
+      </svg>
+    </button>
+    <button id="btnMyLoc" class="ge-tool-btn" type="button" title="Fly to My Location">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3.5" />
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+      </svg>
+    </button>
+    <button id="btnMeasure" class="ge-tool-btn" type="button" title="Measure Distance">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 17l14-14 4 4-14 14H3v-4z" />
+        <path d="M12 8l2 2M8 12l2 2" />
+      </svg>
+    </button>
+    <button id="btnLayers" class="ge-tool-btn" type="button" title="Map Style &amp; Layers">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="12 3 22 8.5 12 14 2 8.5 12 3" />
+        <polyline points="2 13 12 18.5 22 13" />
+        <polyline points="2 17.5 12 23 22 17.5" />
+      </svg>
+    </button>
+    <button id="btnSpin" class="ge-tool-btn" type="button" title="Auto-Rotate Globe">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="9" />
+        <ellipse cx="12" cy="12" rx="4" ry="9" />
+        <line x1="3" y1="12" x2="21" y2="12" />
+      </svg>
+    </button>
+  </aside>
+
+  <!-- Active Distance Ruler Banner -->
+  <div id="geMeasureBar" class="ge-measure-bar">
+    <div>
+      <div class="ge-m-title">Distance Measure</div>
+      <div id="geMeasureVal" class="ge-m-val">Tap map to add points</div>
+    </div>
+    <div class="ge-m-actions">
+      <button id="btnMeasureUndo" class="ge-mini-btn" type="button">Undo</button>
+      <button id="btnMeasureClear" class="ge-mini-btn" type="button">Clear</button>
+      <button id="btnMeasureDone" class="ge-mini-btn ge-mini-accent" type="button">Done</button>
+    </div>
+  </div>
+
+  <!-- Live ISS Earth Camera Drawer -->
+  <aside id="geCamDrawer" class="ge-drawer" aria-label="Live ISS Camera Feeds">
+    <div class="ge-drawer-head">
+      <span class="ge-drawer-title"><span class="ge-live-dot"></span> LIVE ISS EARTH CAMERAS</span>
+      <button id="btnCloseCam" class="ge-close-btn" type="button" aria-label="Close">&times;</button>
+    </div>
+    <div class="ge-tabs">
+      <button type="button" class="ge-tab active" data-vid="1NnJYU17ulc">NASA ISS HD</button>
+      <button type="button" class="ge-tab" data-vid="fO9e9jnhYK8">Sen 4K Earth</button>
+      <button type="button" class="ge-tab" data-vid="-7rurBIgjgw">NASA Cam 2</button>
+    </div>
+    <div class="ge-video-box">
+      <iframe id="geCamIframe" title="Live Earth from Space" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    </div>
+  </aside>
+
+  <!-- Google Earth Style Map Layers Bottom Sheet -->
+  <aside id="geLayersSheet" class="ge-sheet" aria-label="Map Style and Layers">
+    <div class="ge-drawer-head">
+      <span class="ge-drawer-title">Map Style &amp; 3D Layers</span>
+      <button id="btnCloseLayers" class="ge-close-btn" type="button" aria-label="Close">&times;</button>
+    </div>
+    <div class="ge-style-row">
+      <button class="ge-style-card active" type="button" data-basemap="hybrid">
+        <strong>Hybrid</strong>
+        <span>Satellite + Labels</span>
+      </button>
+      <button class="ge-style-card" type="button" data-basemap="clean">
+        <strong>Clean</strong>
+        <span>Pure Satellite</span>
+      </button>
+      <button class="ge-style-card" type="button" data-basemap="streets">
+        <strong>Map</strong>
+        <span>OpenStreetMap</span>
+      </button>
+    </div>
+    <div class="ge-toggle-grid">
+      <button id="togTerrain" class="ge-chip active" type="button">3D Mountains</button>
+      <button id="togGlobe" class="ge-chip active" type="button">3D Globe</button>
+      <button id="togLabels" class="ge-chip active" type="button">Place Labels</button>
+      <button id="togRoads" class="ge-chip" type="button">Roads Overlay</button>
+      <button id="togIss" class="ge-chip active" type="button">Live ISS Track</button>
+      <a href="./sky.html" class="ge-chip ge-chip-link">Universal 3D Space</a>
+    </div>
+  </aside>
+
+  <!-- Bottom Google Earth Voyager Presets & Live Coordinates Bar -->
+  <footer class="ge-bottom">
+    <div class="ge-voyager-strip">
+      <button class="ge-pill active" type="button" data-fly="space">Space View</button>
+      <button class="ge-pill" type="button" data-fly="iss">Track ISS</button>
+      <button class="ge-pill" type="button" data-fly="india">India</button>
+      <button class="ge-pill" type="button" data-fly="everest">Mt. Everest 3D</button>
+      <button class="ge-pill" type="button" data-fly="taj">Taj Mahal</button>
+      <button class="ge-pill" type="button" data-fly="canyon">Grand Canyon 3D</button>
+      <button class="ge-pill" type="button" data-fly="dubai">Dubai</button>
+      <button class="ge-pill" type="button" data-fly="pyramids">Pyramids</button>
+      <button class="ge-pill" type="button" data-fly="paris">Paris</button>
+      <button class="ge-pill" type="button" data-fly="nyc">New York</button>
+    </div>
+    <div class="ge-statusbar">
+      <span id="geCoordText">22.00°N, 78.96°E</span>
+      <span id="geAltText">Alt: 12,400 km</span>
+      <span id="geIssMini" class="ge-iss-mini">ISS: --</span>
+    </div>
+  </footer>
+
+  <script defer src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+  <script defer src="./earth-main.js"></script>
+</body>
+</html>

@@ -1,889 +1,359 @@
-import * as THREE from "/vendor/three-bundle.js";
-import { OrbitControls } from "/vendor/three-bundle.js";
-
-(() => {
-  const wrap = document.getElementById("earthCanvasWrap");
-  if (!wrap) return;
-
-  const isPhone = window.innerWidth < 860 || (navigator.maxTouchPoints || 0) > 0;
-  const EARTH_R = 10.0;
-  const ISS_ORBIT_R = EARTH_R * 1.135;
-
-  // Deterministic PRNG & fast value noise
-  function rng(seed) {
-    let a = seed;
-    return () => {
-      let t = (a += 0x6D2B79F5);
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  const mix = (a, b, t) => a + (b - a) * t;
-  const smoothstep = (t) => t * t * (3 - 2 * t);
-  function hash2(ix, iy, px, seed) {
-    const wx = ((ix % px) + px) % px;
-    let n = Math.imul(wx, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
-    n = (n ^ (n >>> 13)) | 0;
-    n = Math.imul(n, 1274126177);
-    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-  }
-  function vnoise(x, y, px, seed) {
-    const ix = Math.floor(x), iy = Math.floor(y);
-    const fx = smoothstep(x - ix), fy = smoothstep(y - iy);
-    const a = hash2(ix, iy, px, seed);
-    const b = hash2(ix + 1, iy, px, seed);
-    const c = hash2(ix, iy + 1, px, seed);
-    const d = hash2(ix + 1, iy + 1, px, seed);
-    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+ (() => {
+  const noticeEl = document.getElementById("geNotice");
+  function showNotice(msg) {
+    if (!noticeEl) return;
+    noticeEl.textContent = msg;
+    noticeEl.classList.add("show");
   }
 
-  // Convert real-world (lat, lon) in degrees to 3D coordinates matching Three.js SphereGeometry UV mapping
-  // SphereGeometry: phi = u * 2*pi, u = (lon + 180) / 360 -> x = -r * sin(theta) * cos(phi), z = r * sin(theta) * sin(phi)
-  function latLonToVec3(latDeg, lonDeg, radius) {
-    const phi = ((lonDeg + 180) / 360) * Math.PI * 2;
-    const theta = ((90 - latDeg) / 180) * Math.PI;
-    return new THREE.Vector3(
-      -radius * Math.sin(theta) * Math.cos(phi),
-      radius * Math.cos(theta),
-      radius * Math.sin(theta) * Math.sin(phi)
-    );
-  }
-
-  // Real-time subsolar (lat, lon) for exact UTC date & time (+ optional slider offset in hours)
-  function getSubsolarLatLon(offsetHours = 0) {
-    const now = new Date(Date.now() + offsetHours * 3600000);
-    const start = Date.UTC(now.getUTCFullYear(), 0, 0);
-    const doy = (now.getTime() - start) / 86400000;
-    const latDeg = -23.44 * Math.cos((2 * Math.PI / 365.25) * (doy + 10));
-    const utcH = now.getUTCHours() + now.getUTCMinutes() / 60 + now.getUTCSeconds() / 3600;
-    let lonDeg = (12 - utcH) * 15;
-    lonDeg = ((((lonDeg + 180) % 360) + 360) % 360) - 180;
-    return { latDeg, lonDeg };
-  }
-
-  // ---- Scene, Camera, Renderer ----
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x010308);
-
-  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.08, 600);
-
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isPhone ? 1.5 : 2));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.20;
-  wrap.appendChild(renderer.domElement);
-
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.07;
-  controls.enablePan = false;
-  controls.minDistance = EARTH_R * 1.18;
-  controls.maxDistance = EARTH_R * 4.8;
-  controls.rotateSpeed = isPhone ? 0.65 : 0.80;
-  controls.zoomSpeed = 0.85;
-
-  // Lighting for 3D Satellite (sun directional light + subtle Earthshine blue bounce light!)
-  const sunLight = new THREE.DirectionalLight(0xfff4df, 3.4);
-  scene.add(sunLight);
-  const earthBounceLight = new THREE.HemisphereLight(0x5ea9ff, 0x0b1526, 0.65);
-  scene.add(earthBounceLight);
-
-  // ---- Crisp Multi-Color Starfield Backdrop ----
-  {
-    const r = rng(44881);
-    const count = isPhone ? 2400 : 4800;
-    const pos = new Float32Array(count * 3);
-    const col = new Float32Array(count * 3);
-    const sz = new Float32Array(count);
-    const pal = [[0.72, 0.85, 1.0], [1.0, 1.0, 1.0], [1.0, 0.94, 0.80], [1.0, 0.82, 0.64]];
-    for (let i = 0; i < count; i++) {
-      const rad = 180 + r() * 140;
-      const theta = r() * Math.PI * 2;
-      const phi = Math.acos(2 * r() - 1);
-      pos[i * 3] = rad * Math.sin(phi) * Math.cos(theta);
-      pos[i * 3 + 1] = rad * Math.cos(phi);
-      pos[i * 3 + 2] = rad * Math.sin(phi) * Math.sin(theta);
-      const c = pal[Math.floor(r() * pal.length)];
-      const b = 0.45 + Math.pow(r(), 1.6) * 0.75;
-      col[i * 3] = c[0] * b; col[i * 3 + 1] = c[1] * b; col[i * 3 + 2] = c[2] * b;
-      sz[i] = 1.0 + Math.pow(r(), 4.2) * 3.8;
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    g.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
-    g.setAttribute("aSize", new THREE.BufferAttribute(sz, 1));
-    const mat = new THREE.ShaderMaterial({
-      uniforms: { uPr: { value: renderer.getPixelRatio() } },
-      vertexShader: `
-        attribute vec3 aColor; attribute float aSize; uniform float uPr; varying vec3 vCol;
-        void main() {
-          vCol = aColor;
-          gl_PointSize = clamp(aSize * uPr, 1.1, 7.5);
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        varying vec3 vCol;
-        void main() {
-          float d = length(gl_PointCoord - 0.5);
-          if (d > 0.5) discard;
-          float a = exp(-d * d * 28.0);
-          gl_FragColor = vec4(vCol * a, a);
-        }
-      `,
-      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
-    });
-    scene.add(new THREE.Points(g, mat));
-  }
-
-  // ---- Blazing Sun Disc & Warm Optical Horizon Flare ----
-  function makeSunOrbTex() {
-    const c = document.createElement("canvas");
-    c.width = 256; c.height = 256;
-    const ctx = c.getContext("2d");
-    const g = ctx.createRadialGradient(128, 128, 2, 128, 128, 126);
-    g.addColorStop(0.0, "rgba(255, 255, 248, 1.0)");
-    g.addColorStop(0.11, "rgba(255, 244, 210, 0.96)");
-    g.addColorStop(0.28, "rgba(255, 196, 118, 0.45)");
-    g.addColorStop(0.62, "rgba(218, 122, 54, 0.14)");
-    g.addColorStop(1.0, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 256, 256);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  }
-  const sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: makeSunOrbTex(), transparent: true, opacity: 1.0,
-    blending: THREE.AdditiveBlending, depthWrite: false
-  }));
-  sunSprite.scale.set(56, 56, 1);
-  scene.add(sunSprite);
-
-  // ============================================================================
-  // HIGH-DETAIL REAL-GEOGRAPHY EARTH (Detailed Europe/Med/Italy/Greece/India/Global)
-  // ============================================================================
-  const LAND_POLYS = [
-    // North America
-    [[-168,66],[-162,70],[-150,70],[-136,69],[-122,70],[-105,69],[-94,69],[-84,65],[-78,62],[-70,60],[-62,56],[-54,50],[-60,45],[-67,44],[-71,41],[-76,36],[-80,31],[-81,25],[-83,29],[-89,29],[-96,28],[-98,22],[-94,18],[-88,21],[-84,11],[-78,8],[-83,9],[-89,14],[-98,16],[-105,20],[-110,24],[-114,31],[-118,34],[-123,40],[-125,49],[-134,57],[-146,60],[-156,57],[-162,59]],
-    // Greenland
-    [[-44,60],[-51,65],[-57,74],[-54,80],[-38,83],[-20,81],[-18,72],[-25,66],[-36,64]],
-    // Cuba
-    [[-84,22],[-79,23],[-74,20],[-78,20],[-83,21]],
-    // South America
-    [[-78,9],[-74,11],[-68,12],[-61,9],[-52,4],[-48,0],[-41,-3],[-35,-6],[-38,-14],[-40,-21],[-45,-24],[-52,-33],[-58,-38],[-65,-43],[-67,-52],[-69,-55],[-74,-52],[-74,-42],[-72,-33],[-71,-20],[-76,-14],[-81,-5],[-80,2]],
-    // Western, Central & Southern Europe (detailed Iberia, France, Italy boot, Adriatic, Greece!)
-    [[-9,37],[-9,43],[-2,43],[-5,48],[1,50],[5,53],[9,55],[11,58],[5,61],[11,66],[17,69],[26,71],[36,68],[44,66],[44,46],[38,45],[34,46],[30,46],[28,42],[26,41],[24,40],[23,38],[22,36.5],[20,39],[19,42],[14,45.5],[12.5,45.5],[13.5,43.5],[16,41.5],[18.4,40.1],[17,39.5],[16,38.0],[15.5,38.3],[14,40.8],[12,42.0],[9,44.4],[7,43.7],[3.5,43.3],[0,39],[-1.5,37],[-5.5,36]],
-    // Sicily, Sardinia, Corsica, Crete, Cyprus (iconic Mediterranean details from reference!)
-    [[12.5,38.0],[15.6,38.2],[15.2,36.7],[13.6,37.2]],
-    [[8.2,41.2],[9.7,41.1],[9.6,39.1],[8.4,39.0]],
-    [[8.6,42.9],[9.5,42.9],[9.3,41.4],[8.6,41.5]],
-    [[23.5,35.5],[26.3,35.2],[26.1,34.9],[23.6,35.1]],
-    [[32.3,35.1],[34.6,35.6],[33.9,34.7],[32.4,34.7]],
-    // UK, Ireland & Iceland
-    [[-6,50],[-5,55],[-6,58],[-2,58],[1,53],[1,51],[-3,50]],
-    [[-10,52],[-9,55],[-6,54],[-7,52]],
-    [[-24,64],[-22,66],[-14,66],[-15,64]],
-    // Africa (with crisp North Africa / Tunisia / Egypt / Red Sea coast)
-    [[-17,15],[-16,22],[-11,29],[-6,35.8],[3,36.8],[10.8,37.2],[11.1,33.2],[15,32.2],[20,32.5],[25,31.6],[32.5,31.3],[34,27],[37,22],[43,12.5],[51,11.5],[48,5],[41,-2],[40,-12],[36,-21],[32,-28],[26,-34],[18,-35],[15,-25],[12,-14],[9,-2],[9,4],[2,6],[-8,5],[-15,11]],
-    // Madagascar
-    [[49,-12],[50,-17],[47,-25],[44,-24],[45,-16]],
-    // Turkey, Levant, Arabia, Iran, India, East Asia & Siberia
-    [[26.2,40.0],[30,41.3],[36,41.8],[41,41.5],[44,41],[49,39],[55,26],[60,22],[54,16],[44,12.7],[39,22],[35,29.5],[36,36.5],[32,36.2],[27.2,37.0]],
-    [[44,46],[52,46],[56,42],[53,37],[61,25],[67,25],[70,22],[73,19],[77,8],[80,14],[85,20],[89,22],[93,20],[98,15],[100,6],[104,1],[104,10],[109,13],[108,21],[116,23],[121,26],[122,32],[120,37],[124,40],[129,35],[130,41],[136,45],[141,47],[142,54],[152,60],[162,60],[174,64],[178,67],[162,70],[140,73],[120,74],[102,77],[82,73],[68,72],[58,69],[44,67],[44,46]],
-    // Sri Lanka, Japan, Philippines, Indonesia, Australia, NZ, Antarctica
-    [[80,9.5],[81.8,7.2],[80.7,6.0],[79.8,7.4]],
-    [[130,31],[134,34],[139,35],[141,40],[145,44],[141,44],[138,38],[132,34]],
-    [[120,18],[123,14],[126,8],[124,6],[121,12]],
-    [[95,5],[101,1],[105,-5],[104,-6],[99,-1]],
-    [[105,-6],[114,-8],[119,-8],[114,-6]],
-    [[109,2],[117,6],[119,-2],[114,-3],[110,-2]],
-    [[131,-1],[141,-3],[150,-10],[144,-9],[136,-5]],
-    [[114,-22],[120,-18],[129,-14],[135,-12],[142,-11],[146,-18],[153,-27],[151,-35],[145,-38],[138,-35],[130,-32],[122,-34],[115,-34],[113,-26]],
-    [[145,-41],[148,-41],[147,-43],[145,-43]],
-    [[173,-35],[178,-38],[174,-41],[168,-46],[166,-45],[172,-40]],
-    [[-180,-74],[-140,-75],[-100,-73],[-62,-64],[-45,-76],[0,-70],[45,-68],[90,-66],[135,-67],[170,-72],[180,-74],[180,-90],[-180,-90]]
-  ];
-
-  // Water cutouts (Black Sea, Caspian Sea, Persian Gulf) for authentic orbital geography
-  const INLAND_SEAS = [
-    [[28,42],[30,46],[34,46],[38,45],[41.5,41.6],[36,41.7],[30,41.3]],
-    [[47,46],[52,46],[54,41],[53,37],[49,37],[48,42]],
-    [[48,30],[50,27],[54,24.5],[56.5,26.2],[54,27.5],[50,29.5]]
-  ];
-
-  // Major real metropolitan & coastal night-light hubs [lon, lat, radPx, dotCount]
-  const CITY_HUBS = [
-    // Europe & Mediterranean (intense golden coastlines like reference!)
-    [12.5, 42.0, 26, 52], [9.2, 45.4, 34, 68], [14.3, 40.8, 22, 44], [15.0, 37.6, 16, 28], // Italy!
-    [2.3, 48.8, 38, 66], [4.8, 51.5, 36, 66], [10.0, 50.5, 40, 68], [-0.1, 51.5, 30, 54], // France/Benelux/Germany/UK
-    [-3.7, 40.4, 28, 42], [2.1, 41.4, 20, 36], [23.7, 38.0, 22, 36], [29.0, 41.0, 26, 46], // Spain/Greece/Istanbul
-    [19.0, 47.5, 30, 42], [21.0, 52.2, 30, 44], [37.6, 55.7, 34, 48], [30.5, 50.4, 26, 34], // Central/East Europe
-    [10.2, 36.8, 20, 34], [3.0, 36.7, 22, 32], [31.2, 30.0, 28, 64], [32.0, 26.0, 18, 36], // Tunisia/Algiers/Nile!
-    // India (glowing golden subcontinental web!)
-    [77.2, 28.6, 48, 86], [72.8, 19.0, 42, 74], [72.6, 23.0, 34, 58], [77.6, 13.0, 38, 62],
-    [80.2, 13.1, 32, 50], [88.4, 22.6, 40, 64], [78.5, 17.4, 34, 52],
-    // Middle East, East Asia, SE Asia, Australia
-    [55.3, 25.2, 26, 42], [46.7, 24.7, 24, 34], [51.4, 35.7, 24, 34],
-    [116.4, 39.9, 46, 76], [121.5, 31.2, 46, 78], [113.3, 23.1, 40, 66], [127.0, 37.5, 28, 52], [139.7, 35.7, 36, 70],
-    [106.8, -6.2, 28, 44], [100.5, 13.7, 24, 34], [151.2, -33.9, 20, 28],
-    // Americas & Southern Africa
-    [-74.0, 40.7, 46, 76], [-87.6, 41.8, 38, 56], [-118.2, 34.0, 34, 52], [-96.8, 32.8, 34, 48],
-    [-80.2, 25.8, 26, 36], [-99.1, 19.4, 26, 38], [-46.6, -23.5, 30, 42], [-58.4, -34.6, 24, 32],
-    [28.0, -26.2, 22, 30], [3.4, 6.5, 22, 28]
-  ];
-
-  function buildPhotorealisticEarthTextures() {
-    const w = 2048;
-    const h = 1024;
-    const r = rng(92026);
-    const px = (lo) => ((lo + 180) / 360) * w;
-    const py = (la) => ((90 - la) / 180) * h;
-
-    function tracePoly(ctx, poly, fractal = true) {
-      ctx.beginPath();
-      for (let i = 0; i < poly.length; i++) {
-        const [lo0, la0] = poly[i];
-        const [lo1, la1] = poly[(i + 1) % poly.length];
-        const steps = fractal ? Math.max(2, Math.min(6, Math.ceil(Math.hypot(lo1 - lo0, la1 - la0) / 3.2))) : 1;
-        for (let s = 0; s < steps; s++) {
-          const t = s / steps;
-          let lo = mix(lo0, lo1, t);
-          let la = mix(la0, la1, t);
-          if (fractal && s > 0 && Math.abs(la) < 82) {
-            lo += (vnoise(lo * 0.35 + 40, la * 0.35 + 40, 180, 701) - 0.5) * 1.45;
-            la += (vnoise(lo * 0.35 + 90, la * 0.35 + 15, 180, 719) - 0.5) * 1.15;
-          }
-          const x = px(lo), y = py(la);
-          if (i === 0 && s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-      }
-      ctx.closePath();
-    }
-
-    // 1. Day Albedo Map
-    const dayC = document.createElement("canvas"); dayC.width = w; dayC.height = h;
-    const dtx = dayC.getContext("2d");
-
-    const oceanG = dtx.createLinearGradient(0, 0, 0, h);
-    oceanG.addColorStop(0.0, "#0b2a4d");
-    oceanG.addColorStop(0.22, "#092b54");
-    oceanG.addColorStop(0.50, "#072247");
-    oceanG.addColorStop(0.78, "#092b54");
-    oceanG.addColorStop(1.0, "#0b2a4d");
-    dtx.fillStyle = oceanG;
-    dtx.fillRect(0, 0, w, h);
-
-    // Subtle deep-sea bathymetry variation
-    for (let i = 0; i < 160; i++) {
-      const x = r() * w, y = r() * h, rad = w * (0.015 + r() * 0.04);
-      const g = dtx.createRadialGradient(x, y, 0, x, y, rad);
-      g.addColorStop(0, r() > 0.5 ? "rgba(24, 92, 148, 0.22)" : "rgba(4, 16, 38, 0.24)");
-      g.addColorStop(1, "rgba(0,0,0,0)");
-      dtx.fillStyle = g;
-      dtx.beginPath(); dtx.arc(x, y, rad, 0, Math.PI * 2); dtx.fill();
-    }
-
-    // Luminous turquoise shallow continental shelves (vivid around Mediterranean, Bahamas, SE Asia!)
-    dtx.save();
-    dtx.shadowColor = "rgba(45, 178, 206, 0.80)";
-    dtx.shadowBlur = w * 0.008;
-    dtx.fillStyle = "#1c6b94";
-    LAND_POLYS.forEach((p) => { tracePoly(dtx, p, true); dtx.fill(); });
-    dtx.restore();
-
-    // Specular mask (oceans reflect sunlight, land stays matte)
-    const specC = document.createElement("canvas"); specC.width = w; specC.height = h;
-    const stx = specC.getContext("2d");
-    stx.fillStyle = "#f0f0f0"; stx.fillRect(0, 0, w, h);
-    stx.fillStyle = "#0e0e0e";
-    LAND_POLYS.forEach((p) => { tracePoly(stx, p, true); stx.fill(); });
-    stx.fillStyle = "#eaeaea";
-    INLAND_SEAS.forEach((p) => { tracePoly(stx, p, false); stx.fill(); });
-
-    // Elevation Bump Map
-    const bumpC = document.createElement("canvas"); bumpC.width = w; bumpC.height = h;
-    const btx = bumpC.getContext("2d");
-    btx.fillStyle = "#000000"; btx.fillRect(0, 0, w, h);
-    btx.fillStyle = "#3a3a3a";
-    LAND_POLYS.forEach((p) => { tracePoly(btx, p, true); btx.fill(); });
-    btx.fillStyle = "#000000";
-    INLAND_SEAS.forEach((p) => { tracePoly(btx, p, false); btx.fill(); });
-
-    // Paint Rich Realistic Continents & Biomes
-    dtx.save();
-    dtx.beginPath();
-    LAND_POLYS.forEach((poly) => {
-      for (let i = 0; i < poly.length; i++) {
-        const [lo0, la0] = poly[i];
-        const [lo1, la1] = poly[(i + 1) % poly.length];
-        const steps = Math.max(2, Math.min(6, Math.ceil(Math.hypot(lo1 - lo0, la1 - la0) / 3.2)));
-        for (let s = 0; s < steps; s++) {
-          const t = s / steps;
-          let lo = mix(lo0, lo1, t), la = mix(la0, la1, t);
-          if (s > 0 && Math.abs(la) < 82) {
-            lo += (vnoise(lo * 0.35 + 40, la * 0.35 + 40, 180, 701) - 0.5) * 1.45;
-            la += (vnoise(lo * 0.35 + 90, la * 0.35 + 15, 180, 719) - 0.5) * 1.15;
-          }
-          const x = px(lo), y = py(la);
-          if (i === 0 && s === 0) dtx.moveTo(x, y); else dtx.lineTo(x, y);
-        }
-      }
-      dtx.closePath();
-    });
-    dtx.clip();
-
-    const landG = dtx.createLinearGradient(0, 0, 0, h);
-    landG.addColorStop(0.00, "#dce5ef");
-    landG.addColorStop(0.14, "#4b6844");
-    landG.addColorStop(0.32, "#46703c");
-    landG.addColorStop(0.50, "#245b2d");
-    landG.addColorStop(0.68, "#4c723e");
-    landG.addColorStop(0.84, "#d0dceb");
-    landG.addColorStop(1.00, "#eaf1f8");
-    dtx.fillStyle = landG;
-    dtx.fillRect(0, 0, w, h);
-
-    // Biomes (deserts, steppes, rainforests, snow peaks)
-    [
-      [14, 24, 34, 14, [202, 168, 114], 0.94], [46, 23, 18, 11, [196, 158, 108], 0.92],
-      [66, 40, 24, 10, [178, 148, 102], 0.80], [102, 42, 22, 9, [180, 154, 112], 0.78],
-      [34, 39, 10, 5, [166, 142, 106], 0.76], [133, -25, 22, 12, [188, 122, 74], 0.88],
-      [-110, 34, 14, 10, [176, 144, 104], 0.78], [-62, -5, 22, 15, [20, 74, 34], 0.88],
-      [21, 0, 16, 12, [22, 78, 36], 0.86], [79, 21, 14, 12, [48, 98, 44], 0.78],
-      [86, 31, 20, 7, [224, 230, 238], 0.84], [10, 46.5, 9, 3.2, [218, 224, 232], 0.82],
-      [-112, 48, 10, 18, [170, 176, 180], 0.70], [-71, -20, 6, 26, [176, 168, 162], 0.72],
-      [-40, 73, 18, 12, [238, 245, 252], 0.94], [0, -82, 180, 14, [240, 247, 255], 0.96]
-    ].forEach(([lo, la, rxDeg, ryDeg, rgb, alpha]) => {
-      const cx = px(lo), cy = py(la);
-      const rx = (rxDeg / 360) * w, ry = (ryDeg / 180) * h;
-      const mR = Math.max(rx, ry);
-      const g = dtx.createRadialGradient(0, 0, 0, 0, 0, mR);
-      g.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`);
-      g.addColorStop(0.65, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${(alpha * 0.48).toFixed(2)})`);
-      g.addColorStop(1, "rgba(0,0,0,0)");
-      dtx.save(); dtx.translate(cx, cy); dtx.scale(rx / mR, ry / mR);
-      dtx.fillStyle = g; dtx.beginPath(); dtx.arc(0, 0, mR, 0, Math.PI * 2); dtx.fill();
-      dtx.restore();
-    });
-
-    for (let i = 0; i < 1600; i++) {
-      const x = r() * w, y = h * (0.08 + r() * 0.80);
-      const rad = 2 + r() * (w * 0.011);
-      dtx.fillStyle = r() > 0.5 ? "rgba(255,244,220,0.09)" : "rgba(14,32,18,0.12)";
-      dtx.beginPath(); dtx.ellipse(x, y, rad * 1.4, rad * 0.7, r() * Math.PI, 0, Math.PI * 2); dtx.fill();
-    }
-    dtx.restore();
-
-    // Carve inland seas cleanly into Day Albedo
-    dtx.fillStyle = "#10456c";
-    INLAND_SEAS.forEach((p) => { tracePoly(dtx, p, false); dtx.fill(); });
-
-    // Mountain ridge highlights into Bump Map
-    [
-      [86, 31, 20, 6, 250], [10, 46.5, 9, 3.5, 225], [-71, -18, 5, 26, 220],
-      [-112, 46, 8, 18, 205], [38, 0, 6, 14, 185]
-    ].forEach(([lo, la, rxDeg, ryDeg, elev]) => {
-      const cx = px(lo), cy = py(la);
-      const rx = (rxDeg / 360) * w, ry = (ryDeg / 180) * h;
-      const g = btx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(rx, ry));
-      g.addColorStop(0, `rgb(${elev},${elev},${elev})`);
-      g.addColorStop(1, "rgba(60,60,60,0)");
-      btx.fillStyle = g; btx.beginPath(); btx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); btx.fill();
-    });
-
-    // 2. Radiant Golden Night City Lights Map (with coastal golden necklace effect!)
-    const nightC = document.createElement("canvas"); nightC.width = w; nightC.height = h;
-    const ntx = nightC.getContext("2d");
-    ntx.fillStyle = "#000000"; ntx.fillRect(0, 0, w, h);
-
-    ntx.save();
-    ntx.beginPath();
-    LAND_POLYS.forEach((poly) => {
-      for (let i = 0; i < poly.length; i++) {
-        const [lo0, la0] = poly[i];
-        const [lo1, la1] = poly[(i + 1) % poly.length];
-        const steps = Math.max(2, Math.min(6, Math.ceil(Math.hypot(lo1 - lo0, la1 - la0) / 3.2)));
-        for (let s = 0; s < steps; s++) {
-          const t = s / steps;
-          let lo = mix(lo0, lo1, t), la = mix(la0, la1, t);
-          if (s > 0 && Math.abs(la) < 82) {
-            lo += (vnoise(lo * 0.35 + 40, la * 0.35 + 40, 180, 701) - 0.5) * 1.45;
-            la += (vnoise(lo * 0.35 + 90, la * 0.35 + 15, 180, 719) - 0.5) * 1.15;
-          }
-          const x = px(lo), y = py(la);
-          if (i === 0 && s === 0) ntx.moveTo(x, y); else ntx.lineTo(x, y);
-        }
-      }
-      ntx.closePath();
-    });
-    ntx.clip();
-
-    // Subtle warm golden coastal outline on populated mid-latitude shores (signature look of reference!)
-    ntx.save();
-    ntx.strokeStyle = "rgba(255, 206, 108, 0.52)";
-    ntx.lineWidth = 3.2;
-    ntx.shadowColor = "rgba(255, 178, 66, 0.85)";
-    ntx.shadowBlur = 7;
-    // Highlight Mediterranean, Europe, Sicily, India, Japan coasts
-    [4, 5, 6, 7, 8, 9, 10, 15, 16, 18].forEach((idx) => {
-      if (LAND_POLYS[idx]) { tracePoly(ntx, LAND_POLYS[idx], true); ntx.stroke(); }
-    });
-    ntx.restore();
-
-    // Dense Golden Metropolitan Webs & Connecting Highway Filaments
-    const scaleH = w / 1024;
-    CITY_HUBS.forEach(([lo, la, rad, count]) => {
-      const hx = px(lo), hy = py(la);
-      const rr = rad * scaleH;
-      const hg = ntx.createRadialGradient(hx, hy, 0, hx, hy, rr * 1.25);
-      hg.addColorStop(0, "rgba(255, 212, 118, 0.58)");
-      hg.addColorStop(0.45, "rgba(255, 162, 54, 0.22)");
-      hg.addColorStop(1, "rgba(0,0,0,0)");
-      ntx.fillStyle = hg;
-      ntx.beginPath(); ntx.arc(hx, hy, rr * 1.25, 0, Math.PI * 2); ntx.fill();
-
+  // 1. Twinkling Deep-Space Starfield behind the transparent 3D Globe
+  const starCanvas = document.getElementById("earthStarBg");
+  if (starCanvas) {
+    const sCtx = starCanvas.getContext("2d");
+    let stars = [];
+    function initStars() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      starCanvas.width = Math.floor(window.innerWidth * dpr);
+      starCanvas.height = Math.floor(window.innerHeight * dpr);
+      stars = [];
+      const count = window.innerWidth < 768 ? 220 : 420;
+      const colors = ["#ffffff", "#dbeafe", "#fef3c7", "#bae6fd"];
       for (let i = 0; i < count; i++) {
-        const ang = r() * Math.PI * 2;
-        const dist = Math.pow(r(), 1.35) * rr;
-        const cx = hx + Math.cos(ang) * dist * 1.25;
-        const cy = hy + Math.sin(ang) * dist * 0.85;
-        const cr = (0.75 + r() * 1.85) * scaleH;
-        ntx.fillStyle = r() > 0.30 ? "rgba(255, 234, 162, 0.96)" : "rgba(255, 184, 78, 0.88)";
-        ntx.beginPath(); ntx.arc(cx, cy, cr, 0, Math.PI * 2); ntx.fill();
-      }
-    });
-    ntx.restore();
-
-    // Mask out inland seas from night lights
-    ntx.fillStyle = "#000000";
-    INLAND_SEAS.forEach((p) => { tracePoly(ntx, p, false); ntx.fill(); });
-
-    // 3. Swirling Weather & Baroclinic Cloud Map
-    const cloudC = document.createElement("canvas"); cloudC.width = w; cloudC.height = h;
-    const ctxC = cloudC.getContext("2d");
-    ctxC.clearRect(0, 0, w, h);
-
-    for (let i = 0; i < 420; i++) {
-      const x = r() * w;
-      const y = (r() < 0.34 ? (0.44 + (r() - 0.5) * 0.14) : (0.12 + r() * 0.76)) * h;
-      const rx = w * (0.013 + r() * 0.044);
-      const ry = h * (0.006 + r() * 0.017);
-      const g = ctxC.createRadialGradient(0, 0, 0, 0, 0, rx);
-      g.addColorStop(0, `rgba(255,255,255,${(0.24 + r() * 0.30).toFixed(2)})`);
-      g.addColorStop(0.55, `rgba(235,245,255,${(0.08 + r() * 0.12).toFixed(2)})`);
-      g.addColorStop(1, "rgba(255,255,255,0)");
-      ctxC.save(); ctxC.translate(x, y); ctxC.rotate((r() - 0.5) * 0.48); ctxC.scale(1, ry / rx);
-      ctxC.fillStyle = g; ctxC.beginPath(); ctxC.arc(0, 0, rx, 0, Math.PI * 2); ctxC.fill();
-      ctxC.restore();
-    }
-    for (let cIdx = 0; cIdx < 6; cIdx++) {
-      const cx = (0.10 + r() * 0.80) * w;
-      const south = cIdx % 2 === 1;
-      const cy = (south ? (0.64 + r() * 0.16) : (0.18 + r() * 0.16)) * h;
-      const dir = south ? -1 : 1;
-      for (let arm = 0; arm < 2; arm++) {
-        for (let s = 0; s < 32; s++) {
-          const t = s / 32;
-          const ang = arm * Math.PI + dir * t * 4.3;
-          const rad = (w * 0.004) + t * (w * 0.034);
-          const sx = cx + Math.cos(ang) * rad, sy = cy + Math.sin(ang) * rad * 0.84;
-          const pr = w * (0.005 + (1 - t) * 0.008);
-          const g = ctxC.createRadialGradient(sx, sy, 0, sx, sy, pr);
-          g.addColorStop(0, `rgba(255,255,255,${(0.42 * (1 - t * 0.65)).toFixed(2)})`);
-          g.addColorStop(1, "rgba(255,255,255,0)");
-          ctxC.fillStyle = g; ctxC.beginPath(); ctxC.arc(sx, sy, pr, 0, Math.PI * 2); ctxC.fill();
-        }
+        stars.push({
+          x: Math.random() * starCanvas.width,
+          y: Math.random() * starCanvas.height,
+          r: (0.45 + Math.pow(Math.random(), 2.8) * 1.45) * dpr,
+          a: 0.35 + Math.random() * 0.65,
+          sp: 0.4 + Math.random() * 1.4,
+          ph: Math.random() * Math.PI * 2,
+          c: colors[i % colors.length]
+        });
       }
     }
+    initStars();
+    window.addEventListener("resize", initStars);
 
-    const dayTex = new THREE.CanvasTexture(dayC); dayTex.colorSpace = THREE.SRGBColorSpace; dayTex.anisotropy = 4;
-    const specTex = new THREE.CanvasTexture(specC);
-    const bumpTex = new THREE.CanvasTexture(bumpC);
-    const nightTex = new THREE.CanvasTexture(nightC); nightTex.colorSpace = THREE.SRGBColorSpace; nightTex.anisotropy = 4;
-    const cloudTex = new THREE.CanvasTexture(cloudC); cloudTex.colorSpace = THREE.SRGBColorSpace; cloudTex.anisotropy = 4;
-
-    return { dayTex, specTex, bumpTex, nightTex, cloudTex };
+    let lastStarDraw = 0;
+    function drawStars(now) {
+      requestAnimationFrame(drawStars);
+      if (now - lastStarDraw < 55) return; // lightweight ~18fps twinkle
+      lastStarDraw = now;
+      sCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+      const t = now * 0.001;
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        sCtx.globalAlpha = s.a * (0.7 + 0.3 * Math.sin(t * s.sp + s.ph));
+        sCtx.fillStyle = s.c;
+        sCtx.beginPath();
+        sCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        sCtx.fill();
+      }
+      sCtx.globalAlpha = 1;
+    }
+    requestAnimationFrame(drawStars);
   }
 
-  const earthGroup = new THREE.Group();
-  scene.add(earthGroup);
-
-  const { dayTex, specTex, bumpTex, nightTex, cloudTex } = buildPhotorealisticEarthTextures();
-
-  // Photorealistic Physical Earth Shader (Day + Dual-Lobe Ocean Glint + Sunset Terminator + Glowing Cities + Rayleigh Limb)
-  const earthMat = new THREE.ShaderMaterial({
-    uniforms: {
-      uDay: { value: dayTex },
-      uNight: { value: nightTex },
-      uSpec: { value: specTex },
-      uBump: { value: bumpTex },
-      uClouds: { value: cloudTex },
-      uCloudShift: { value: 0.0 },
-      uCitiesOn: { value: 1.0 },
-      uCloudsOn: { value: 1.0 },
-      uSunDir: { value: new THREE.Vector3(1, 0.2, 0.5).normalize() }
-    },
-    vertexShader: `
-      varying vec2 vUv;
-      varying vec3 vWorldNormal;
-      varying vec3 vWorldPos;
-      void main() {
-        vUv = uv;
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        vWorldPos = wp.xyz;
-        vWorldNormal = normalize(mat3(modelMatrix) * normal);
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }
-    `,
-    fragmentShader: `
-      uniform sampler2D uDay;
-      uniform sampler2D uNight;
-      uniform sampler2D uSpec;
-      uniform sampler2D uBump;
-      uniform sampler2D uClouds;
-      uniform float uCloudShift;
-      uniform float uCitiesOn;
-      uniform float uCloudsOn;
-      uniform vec3 uSunDir;
-      varying vec2 vUv;
-      varying vec3 vWorldNormal;
-      varying vec3 vWorldPos;
-
-      void main() {
-        vec3 N = normalize(vWorldNormal);
-        vec3 L = normalize(uSunDir);
-        vec3 V = normalize(cameraPosition - vWorldPos);
-
-        // Elevation relief along sunlit mountain ridges
-        float bC = texture2D(uBump, vUv).r;
-        float bR = texture2D(uBump, vUv + vec2(0.0011, 0.0)).r;
-        float bU = texture2D(uBump, vUv + vec2(0.0, 0.0022)).r;
-        float relief = clamp((bC - bR) * 1.5 + (bC - bU) * 1.1, -0.18, 0.22);
-
-        float ndl = dot(N, L);
-        float litNdl = ndl + relief * smoothstep(-0.1, 0.5, ndl) * 0.45;
-
-        vec3 dayCol = texture2D(uDay, vUv).rgb;
-        vec3 nightCol = texture2D(uNight, vUv).rgb;
-        float oceanMask = texture2D(uSpec, vUv).r;
-
-        vec2 cUv = vec2(fract(vUv.x - uCloudShift - 0.0022), clamp(vUv.y + 0.0018, 0.0, 1.0));
-        float cloudShadow = 1.0 - texture2D(uClouds, cUv).a * 0.34 * uCloudsOn;
-
-        // Smooth cinema terminator (lets golden coastal cities shine right into twilight like reference!)
-        float dayFactor = smoothstep(-0.16, 0.24, ndl);
-        vec3 litDay = dayCol * (max(litNdl, 0.0) * 1.24 + 0.06) * cloudShadow;
-
-        // Dual-lobe Ocean Sun-Glint: broad silvery sea sheen + tight sparkling sun reflection
-        vec3 H = normalize(L + V);
-        float ndh = max(dot(N, H), 0.0);
-        float broadSheen = pow(ndh, 14.0) * 0.32;
-        float tightGlint = pow(ndh, 76.0) * 0.82;
-        float glintMask = oceanMask * smoothstep(-0.08, 0.28, ndl) * cloudShadow;
-        litDay += vec3(0.95, 0.96, 1.0) * broadSheen * glintMask + vec3(1.0, 0.94, 0.82) * tightGlint * glintMask;
-
-        // Warm golden-amber atmospheric twilight scattering band
-        float twilight = exp(-pow((ndl + 0.02) / 0.13, 2.0));
-        vec3 twilightGlow = vec3(1.0, 0.44, 0.14) * twilight * 0.30;
-
-        // Night side: faint moonlit continents + luminous golden coastal city lights
-        float cityMask = smoothstep(0.24, -0.10, ndl) * uCitiesOn;
-        vec3 litNight = dayCol * 0.045;
-        vec3 baseCol = mix(litNight, litDay, dayFactor) + nightCol * cityMask * 1.95;
-
-        // Crisp cyan-blue Rayleigh atmospheric horizon scatter
-        float ndv = max(dot(N, V), 0.0);
-        float fresnel = pow(1.0 - ndv, 3.2);
-        vec3 atmoRim = mix(vec3(0.16, 0.42, 0.92), vec3(0.54, 0.84, 1.0), dayFactor) * fresnel * (0.24 + 0.86 * dayFactor);
-
-        gl_FragColor = vec4(baseCol + twilightGlow + atmoRim, 1.0);
-      }
-    `
-  });
-
-  const earthMesh = new THREE.Mesh(new THREE.SphereGeometry(EARTH_R, 64, 48), earthMat);
-  earthGroup.add(earthMesh);
-
-  // Elevated 3D Sun-Lit Cloud Sphere
-  const cloudMat = new THREE.ShaderMaterial({
-    uniforms: {
-      uClouds: { value: cloudTex },
-      uSunDir: { value: new THREE.Vector3(1, 0.2, 0.5).normalize() }
-    },
-    vertexShader: `
-      varying vec2 vUv; varying vec3 vWN;
-      void main() {
-        vUv = uv;
-        vWN = normalize(mat3(modelMatrix) * normal);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform sampler2D uClouds; uniform vec3 uSunDir;
-      varying vec2 vUv; varying vec3 vWN;
-      void main() {
-        vec4 c = texture2D(uClouds, vUv);
-        if (c.a < 0.02) discard;
-        float ndl = dot(normalize(vWN), normalize(uSunDir));
-        float dayF = smoothstep(-0.18, 0.26, ndl);
-        float sunset = exp(-pow((ndl + 0.02) / 0.13, 2.0));
-        vec3 col = mix(vec3(0.05, 0.07, 0.12), vec3(1.0, 0.99, 0.97), dayF);
-        col += vec3(1.0, 0.52, 0.20) * sunset * 0.45;
-        gl_FragColor = vec4(col, c.a * (0.28 + 0.62 * dayF));
-      }
-    `,
-    transparent: true, depthWrite: false
-  });
-  const cloudMesh = new THREE.Mesh(new THREE.SphereGeometry(EARTH_R * 1.015, 56, 40), cloudMat);
-  earthGroup.add(cloudMesh);
-
-  // Glowing Outer Rayleigh + Mie Horizon Atmosphere Shell
-  const atmoMat = new THREE.ShaderMaterial({
-    uniforms: {
-      uSunDir: { value: new THREE.Vector3(1, 0.2, 0.5).normalize() }
-    },
-    vertexShader: `
-      varying vec3 vWN; varying vec3 vWP;
-      void main() {
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        vWP = wp.xyz;
-        vWN = normalize(mat3(modelMatrix) * normal);
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 uSunDir;
-      varying vec3 vWN; varying vec3 vWP;
-      void main() {
-        vec3 N = normalize(vWN);
-        vec3 V = normalize(cameraPosition - vWP);
-        vec3 L = normalize(uSunDir);
-        float rim = pow(clamp(1.0 - abs(dot(N, V)), 0.0, 1.0), 3.1);
-        float sunDot = dot(N, L);
-        float dayM = smoothstep(-0.32, 0.32, sunDot);
-        float sunset = exp(-pow((sunDot + 0.04) / 0.24, 2.0));
-        vec3 col = mix(vec3(0.36, 0.74, 1.0), vec3(1.0, 0.62, 0.26), sunset * 0.58);
-        gl_FragColor = vec4(col * (1.15 + sunset * 0.35), rim * (0.14 + 0.92 * dayM));
-      }
-    `,
-    side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
-  });
-  const atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(EARTH_R * 1.088, 56, 40), atmoMat);
-  earthGroup.add(atmoMesh);
-
-  // Dynamic Polar Auroral Ovals
-  const auroraMat = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 } },
-    vertexShader: `
-      varying vec3 vLP;
-      void main() {
-        vLP = normalize(position);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform float uTime; varying vec3 vLP;
-      void main() {
-        float absY = abs(vLP.y);
-        float oval = exp(-pow((absY - 0.90) / 0.042, 2.0));
-        float ang = atan(vLP.z, vLP.x);
-        float curtains = 0.55 + 0.45 * sin(ang * 7.0 + uTime * 1.5) * cos(ang * 4.0 - uTime * 1.0);
-        vec3 col = mix(vec3(0.12, 0.96, 0.58), vec3(0.45, 0.35, 1.0), smoothstep(0.88, 0.95, absY));
-        gl_FragColor = vec4(col, oval * curtains * 0.65);
-      }
-    `,
-    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
-  });
-  const auroraMesh = new THREE.Mesh(new THREE.SphereGeometry(EARTH_R * 1.032, 40, 32), auroraMat);
-  earthGroup.add(auroraMesh);
-
-  // ============================================================================
-  // DETAILED 3D ORBITAL SATELLITE / ISS SPACECRAFT (Solar Arrays + Dish + Foil Bus)
-  // ============================================================================
-  function makeSolarPanelTex() {
-    const c = document.createElement("canvas");
-    c.width = 512; c.height = 256;
-    const ctx = c.getContext("2d");
-    const g = ctx.createLinearGradient(0, 0, 512, 256);
-    g.addColorStop(0, "#0b1930");
-    g.addColorStop(0.5, "#152b4f");
-    g.addColorStop(1, "#091529");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 512, 256);
-
-    // Individual silicon photovoltaic cell sub-grid
-    ctx.strokeStyle = "rgba(120, 175, 230, 0.36)";
-    ctx.lineWidth = 1.5;
-    for (let x = 0; x <= 512; x += 32) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke();
-    }
-    for (let y = 0; y <= 256; y += 32) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
-    }
-    // Bright silver panel segment dividers
-    ctx.strokeStyle = "rgba(215, 228, 244, 0.72)";
-    ctx.lineWidth = 5;
-    for (let x = 128; x < 512; x += 128) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke();
-    }
-    ctx.strokeRect(2, 2, 508, 252);
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    return tex;
+  // 2. Verify MapLibre GL JS loaded cleanly (catches offline or server.js CSP block!)
+  if (typeof window.maplibregl === "undefined") {
+    showNotice("3D Satellite Engine could not load. Please update Helmet CSP in server.js to allow https://unpkg.com and blob: workers, then hard-refresh.");
+    return;
   }
 
-  function createDetailedSatellite() {
-    const sat = new THREE.Group();
+  const isPhone = window.innerWidth < 768;
 
-    const silverMat = new THREE.MeshStandardMaterial({ color: 0xd6dee8, metalness: 0.78, roughness: 0.28 });
-    const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x3b485c, metalness: 0.82, roughness: 0.38 });
-    const goldFoilMat = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 0.86, roughness: 0.30 });
-    const dishMat = new THREE.MeshStandardMaterial({ color: 0xe6ecf2, metalness: 0.35, roughness: 0.42, side: THREE.DoubleSide });
-    const solarMat = new THREE.MeshStandardMaterial({
-      map: makeSolarPanelTex(), metalness: 0.55, roughness: 0.26
-    });
+  // Real High-Resolution Satellite + Labels + Roads + Street Map + AWS 3D Terrain Style
+  const earthStyle = {
+    version: 8,
+    projection: { type: "globe" },
+    sky: {
+      "sky-color": "#020612",
+      "horizon-color": "#38bdf8",
+      "sky-horizon-blend": 0.45,
+      "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 7, 0]
+    },
+    sources: {
+      esriSatellite: {
+        type: "raster",
+        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+        tileSize: 256,
+        maxzoom: 19,
+        attribution: "Imagery © Esri, Maxar, Earthstar Geographics"
+      },
+      esriLabels: {
+        type: "raster",
+        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"],
+        tileSize: 256,
+        maxzoom: 19
+      },
+      esriRoads: {
+        type: "raster",
+        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}"],
+        tileSize: 256,
+        maxzoom: 19
+      },
+      osmStreets: {
+        type: "raster",
+        tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+        tileSize: 256,
+        maxzoom: 19,
+        attribution: "© OpenStreetMap contributors"
+      },
+      terrainDem: {
+        type: "raster-dem",
+        tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+        tileSize: 256,
+        encoding: "terrarium",
+        maxzoom: 14
+      }
+    },
+    layers: [
+      {
+        id: "layer-satellite",
+        type: "raster",
+        source: "esriSatellite",
+        layout: { visibility: "visible" },
+        paint: { "raster-fade-duration": 200 }
+      },
+      {
+        id: "layer-streets",
+        type: "raster",
+        source: "osmStreets",
+        layout: { visibility: "none" }
+      },
+      {
+        id: "layer-roads",
+        type: "raster",
+        source: "esriRoads",
+        layout: { visibility: "none" },
+        paint: { "raster-opacity": 0.82 }
+      },
+      {
+        id: "layer-labels",
+        type: "raster",
+        source: "esriLabels",
+        layout: { visibility: "visible" },
+        paint: { "raster-opacity": 0.96 }
+      }
+    ]
+  };
 
-    // Main pressurized bus & instrument drum
-    const mainBus = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.46, 12), silverMat);
-    sat.add(mainBus);
+  const map = new maplibregl.Map({
+    container: "earthMap",
+    style: earthStyle,
+    center: [78.96, 22.0], // Centered over India & Eurasia in full 3D space view
+    zoom: isPhone ? 1.35 : 2.15,
+    pitch: 0,
+    bearing: 0,
+    maxPitch: 85,
+    antialias: true,
+    attributionControl: { compact: true }
+  });
 
-    // Gold MLI thermal-blanket propulsion module
-    const aftBus = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.13, 0.24, 10), goldFoilMat);
-    aftBus.position.y = -0.34;
-    sat.add(aftBus);
+  // State flags
+  let terrainOn = true;
+  let globeOn = true;
+  let labelsOn = true;
+  let roadsOn = false;
+  let issTrackOn = true;
+  let autoSpin = false;
+  let measureMode = false;
+  let measurePoints = [];
+  let searchPin = null;
+  let userPin = null;
 
-    // Thruster nozzle bell
-    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.08, 0.12, 12, 1, true), darkMetalMat);
-    nozzle.position.y = -0.50;
-    sat.add(nozzle);
+  // Live ISS State
+  let issLat = 22.0;
+  let issLon = 78.0;
+  let issAlt = 408;
+  let issLive = false;
+  let issAscending = true;
+  let lastIssLat = issLat;
+  let issMarker = null;
 
-    // Upper hexagonal avionics collar
-    const topCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.16, 0.16, 8), darkMetalMat);
-    topCollar.position.y = 0.28;
-    sat.add(topCollar);
+  const elCoord = document.getElementById("geCoordText");
+  const elAlt = document.getElementById("geAltText");
+  const elIssMini = document.getElementById("geIssMini");
+  const compassSvg = document.getElementById("geCompassSvg");
+  const btnToggle3D = document.getElementById("btnToggle3D");
 
-    // High-gain parabolic communications dish (iconic silhouette from reference!)
-    const dishPts = [];
-    for (let i = 0; i <= 10; i++) {
-      const t = i / 10;
-      dishPts.push(new THREE.Vector2(t * 0.34, t * t * 0.12));
+  // Update Google Earth live coordinates, camera altitude & compass needle
+  function updateStatusHUD() {
+    const c = map.getCenter();
+    const z = map.getZoom();
+    const b = map.getBearing();
+    const p = map.getPitch();
+
+    if (elCoord) {
+      const latS = `${Math.abs(c.lat).toFixed(2)}°${c.lat >= 0 ? "N" : "S"}`;
+      const lonS = `${Math.abs(c.lng).toFixed(2)}°${c.lng >= 0 ? "E" : "W"}`;
+      elCoord.textContent = `${latS}, ${lonS}`;
     }
-    const dishMesh = new THREE.Mesh(new THREE.LatheGeometry(dishPts, 24), dishMat);
-    dishMesh.position.y = 0.39;
-    sat.add(dishMesh);
-
-    // Dish feed horn + tripod struts
-    const feedPole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.24, 8), silverMat);
-    feedPole.position.y = 0.50;
-    sat.add(feedPole);
-    const feedTip = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), darkMetalMat);
-    feedTip.position.y = 0.62;
-    sat.add(feedTip);
-
-    // Side spherical propellant tank & secondary telemetry dish
-    const tank = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 14), silverMat);
-    tank.position.set(0.19, -0.08, 0.08);
-    sat.add(tank);
-
-    const sideDish = new THREE.Mesh(new THREE.SphereGeometry(0.10, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.45), dishMat);
-    sideDish.position.set(-0.18, -0.05, 0.14);
-    sideDish.rotation.x = Math.PI * 0.45;
-    sat.add(sideDish);
-
-    // Long slender magnetometer boom antenna
-    const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.95, 6), silverMat);
-    boom.position.set(0, -0.78, 0.20);
-    boom.rotation.x = 0.42;
-    sat.add(boom);
-
-    // Twin Wide Articulated Solar Array Wings + Trusses
-    const trussGeo = new THREE.BoxGeometry(2.55, 0.03, 0.03);
-    const truss = new THREE.Mesh(trussGeo, darkMetalMat);
-    truss.position.y = 0.04;
-    sat.add(truss);
-
-    const wingGeo = new THREE.BoxGeometry(1.02, 0.018, 0.42);
-    const leftWing = new THREE.Mesh(wingGeo, solarMat);
-    leftWing.position.set(-0.82, 0.04, 0);
-    leftWing.rotation.x = 0.35;
-    sat.add(leftWing);
-
-    const rightWing = new THREE.Mesh(wingGeo, solarMat);
-    rightWing.position.set(0.82, 0.04, 0);
-    rightWing.rotation.x = 0.35;
-    sat.add(rightWing);
-
-    // Pulsing green telemetry navigation beacon
-    const beacon = new THREE.Mesh(
-      new THREE.SphereGeometry(0.028, 10, 10),
-      new THREE.MeshBasicMaterial({ color: 0x34d399 })
-    );
-    beacon.position.set(0, 0.38, 0.19);
-    sat.add(beacon);
-
-    sat.userData.beacon = beacon;
-    return sat;
+    if (elAlt) {
+      // Approximate camera altitude in km from Web Mercator zoom
+      const altKm = 40075 / Math.pow(2, z + 1.15);
+      elAlt.textContent = altKm >= 10
+        ? `Alt: ${Math.round(altKm).toLocaleString()} km`
+        : `Alt: ${Math.max(50, Math.round(altKm * 1000)).toLocaleString()} m`;
+    }
+    if (compassSvg) {
+      compassSvg.style.transform = `rotate(${-b}deg)`;
+    }
+    if (btnToggle3D) {
+      const is3D = p >= 25;
+      btnToggle3D.textContent = is3D ? "2D" : "3D";
+      btnToggle3D.classList.toggle("active", is3D);
+    }
   }
 
-  const satellite = createDetailedSatellite();
-  scene.add(satellite);
+  map.on("move", updateStatusHUD);
+  map.on("zoom", updateStatusHUD);
+  map.on("pitch", updateStatusHUD);
+  map.on("rotate", updateStatusHUD);
 
-  // Glowing 3D Orbital Track Line around Earth
-  const orbitLineMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.48 });
-  const orbitLineGeo = new THREE.BufferGeometry();
-  const orbitLine = new THREE.Line(orbitLineGeo, orbitLineMat);
-  scene.add(orbitLine);
-
-  function rebuildOrbitTrack(latDeg, lonDeg, ascending = true) {
+  // Build curved 92-minute ISS sinusoidal ground track GeoJSON
+  function buildIssTrackGeoJSON(latDeg, lonDeg, ascending) {
     const inc = 51.6;
     const clamped = Math.max(-inc, Math.min(inc, latDeg));
     let phase = Math.asin(clamped / inc);
     if (!ascending) phase = Math.PI - phase;
-    const pts = [];
-    for (let m = -45; m <= 48; m += 1.5) {
+
+    const segments = [[]];
+    let prevLon = null;
+    for (let m = -42; m <= 50; m += 1.5) {
       const omega = (m / 92.68) * Math.PI * 2;
       const pLat = inc * Math.sin(phase + omega);
       let pLon = lonDeg + m * 3.63;
       pLon = ((((pLon + 180) % 360) + 360) % 360) - 180;
-      pts.push(latLonToVec3(pLat, pLon, ISS_ORBIT_R));
+      if (prevLon !== null && Math.abs(pLon - prevLon) > 180) {
+        segments.push([]);
+      }
+      segments[segments.length - 1].push([pLon, pLat]);
+      prevLon = pLon;
     }
-    orbitLineGeo.setFromPoints(pts);
+
+    return {
+      type: "FeatureCollection",
+      features: segments.filter((s) => s.length >= 2).map((coords) => ({
+        type: "Feature",
+        geometry: { type: "LineString", coordinates: coords }
+      }))
+    };
   }
 
-  // ---- Live ISS Polling (/api/iss) with Smooth Fallback ----
-  let issLat = 39.5;  // Starts over Mediterranean / Italy matching the wallpaper aesthetic until live lock arrives!
-  let issLon = 15.2;
-  let issAlt = 408;
-  let issVel = 27600;
-  let issLive = false;
-  let issAscending = true;
-  let lastIssLat = issLat;
-  let demoAngle = 0;
-
-  const elLat = document.getElementById("leLat");
-  const elLon = document.getElementById("leLon");
-  const elAlt = document.getElementById("leAlt");
-  const elState = document.getElementById("leState");
-  const elClock = document.getElementById("leUtcClock");
-
-  function updateSatelliteTransform(lat, lon) {
-    const pos = latLonToVec3(lat, lon, ISS_ORBIT_R);
-    satellite.position.copy(pos);
-    // Orient satellite gracefully along orbital tangent facing Earth nadir
-    satellite.lookAt(0, 0, 0);
-    satellite.rotateX(Math.PI * 0.42);
-    satellite.rotateZ(0.32);
+  // Haversine distance in km for the Google Earth Ruler tool
+  function haversineKm(a, b) {
+    const R = 6371.0088;
+    const toR = Math.PI / 180;
+    const dLat = (b[1] - a[1]) * toR;
+    const dLon = (b[0] - a[0]) * toR;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * toR) * Math.cos(b[1] * toR) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
   }
 
+  function updateMeasureLayer() {
+    const src = map.getSource("measure-src");
+    if (!src) return;
+    const feats = [];
+    if (measurePoints.length >= 2) {
+      feats.push({
+        type: "Feature",
+        geometry: { type: "LineString", coordinates: measurePoints }
+      });
+    }
+    measurePoints.forEach((pt) => {
+      feats.push({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: pt }
+      });
+    });
+    src.setData({ type: "FeatureCollection", features: feats });
+
+    const outEl = document.getElementById("geMeasureVal");
+    if (!outEl) return;
+    if (measurePoints.length === 0) {
+      outEl.textContent = "Tap Earth to place start point";
+    } else if (measurePoints.length === 1) {
+      outEl.textContent = "Tap second point to measure";
+    } else {
+      let totalKm = 0;
+      for (let i = 1; i < measurePoints.length; i++) {
+        totalKm += haversineKm(measurePoints[i - 1], measurePoints[i]);
+      }
+      const mi = totalKm * 0.621371;
+      outEl.textContent = totalKm < 1
+        ? `${Math.round(totalKm * 1000)} m (${Math.round(mi * 5280)} ft)`
+        : `${totalKm.toFixed(2)} km (${mi.toFixed(2)} mi)`;
+    }
+  }
+
+  map.on("load", () => {
+    // Enable real 3D Mountain Terrain elevation
+    try {
+      map.setTerrain({ source: "terrainDem", exaggeration: 1.5 });
+    } catch {}
+
+    // Add Live ISS Ground Track Source & Glowing Line Layer
+    map.addSource("iss-track-src", {
+      type: "geojson",
+      data: buildIssTrackGeoJSON(issLat, issLon, issAscending)
+    });
+    map.addLayer({
+      id: "iss-track-line",
+      type: "line",
+      source: "iss-track-src",
+      paint: {
+        "line-color": "#34d399",
+        "line-width": 2.4,
+        "line-opacity": 0.85,
+        "line-dasharray": [2, 1.5]
+      }
+    });
+
+    // Add Google Earth Ruler Measurement Source & Layers
+    map.addSource("measure-src", {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] }
+    });
+    map.addLayer({
+      id: "measure-line",
+      type: "line",
+      source: "measure-src",
+      filter: ["==", "$type", "LineString"],
+      paint: { "line-color": "#fbbf24", "line-width": 3 }
+    });
+    map.addLayer({
+      id: "measure-pts",
+      type: "circle",
+      source: "measure-src",
+      filter: ["==", "$type", "Point"],
+      paint: {
+        "circle-radius": 5.5,
+        "circle-color": "#ffffff",
+        "circle-stroke-color": "#f59e0b",
+        "circle-stroke-width": 2.5
+      }
+    });
+
+    // Create Pulsing Live ISS Marker on the 3D Globe
+    const issEl = document.createElement("div");
+    issEl.className = "ge-iss-marker";
+    issEl.title = "International Space Station (Live)";
+    issEl.addEventListener("click", () => {
+      map.flyTo({ center: [issLon, issLat], zoom: 4.5, pitch: 45, duration: 1800 });
+    });
+    issMarker = new maplibregl.Marker({ element: issEl })
+      .setLngLat([issLon, issLat])
+      .addTo(map);
+
+    updateStatusHUD();
+    pollISS();
+  });
+
+  // ---- Poll Live ISS Telemetry (/api/iss every 5s) ----
   async function pollISS() {
     try {
       const res = await fetch("/api/iss", { cache: "no-store" });
-      if (!res.ok) throw new Error("ISS unavailable");
+      if (!res.ok) throw new Error("ISS offline");
       const j = await res.json();
       const lat = Number(j.latitude ?? j.lat ?? j.iss_position?.latitude);
       const lon = Number(j.longitude ?? j.lon ?? j.iss_position?.longitude);
@@ -893,141 +363,218 @@ import { OrbitControls } from "/vendor/three-bundle.js";
         issLat = lat;
         issLon = lon;
         issAlt = Number.isFinite(Number(j.altitude)) ? Math.round(Number(j.altitude)) : 408;
-        issVel = Number.isFinite(Number(j.velocity)) ? Math.round(Number(j.velocity)) : 27600;
         issLive = true;
-        rebuildOrbitTrack(issLat, issLon, issAscending);
-        updateSatelliteTransform(issLat, issLon);
+        if (issMarker) issMarker.setLngLat([issLon, issLat]);
+        const trk = map.getSource("iss-track-src");
+        if (trk) trk.setData(buildIssTrackGeoJSON(issLat, issLon, issAscending));
+        if (elIssMini) {
+          elIssMini.textContent = `ISS: ${Math.abs(issLat).toFixed(1)}°${issLat >= 0 ? "N" : "S"}, ${Math.abs(issLon).toFixed(1)}°${issLon >= 0 ? "E" : "W"}`;
+        }
       }
     } catch {
       issLive = false;
+      if (elIssMini) elIssMini.textContent = "ISS: Offline";
+    }
+  }
+  setInterval(pollISS, 5000);
+
+  // ---- Google Earth Search Any Place on Earth (Nominatim Geocoder) ----
+  const searchForm = document.getElementById("geSearchForm");
+  const searchInput = document.getElementById("geSearchInput");
+  const searchClear = document.getElementById("geSearchClear");
+  const searchResults = document.getElementById("geSearchResults");
+  let searchTimer = null;
+
+  function flyToSearchResult(item) {
+    const lon = parseFloat(item.lon);
+    const lat = parseFloat(item.lat);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    autoSpin = false;
+    document.getElementById("btnSpin")?.classList.remove("active");
+    searchResults.classList.remove("open");
+    searchInput.blur();
+
+    if (searchPin) searchPin.remove();
+    searchPin = new maplibregl.Marker({ color: "#ef4444" })
+      .setLngLat([lon, lat])
+      .addTo(map);
+
+    // Choose smart zoom based on place type (country vs city vs landmark/street)
+    const cls = String(item.class || "");
+    const tp = String(item.type || "");
+    let z = 14.5;
+    if (tp === "country") z = 4.6;
+    else if (tp === "state" || tp === "administrative") z = 7.5;
+    else if (tp === "city" || tp === "town") z = 11.8;
+    else if (cls === "natural" || tp === "peak") z = 12.5;
+
+    map.flyTo({
+      center: [lon, lat],
+      zoom: z,
+      pitch: z >= 10 ? 58 : 25,
+      bearing: 0,
+      duration: 2400,
+      essential: true
+    });
+  }
+
+  async function runPlaceSearch(q) {
+    const query = q.trim();
+    if (query.length < 2) {
+      searchResults.classList.remove("open");
+      return;
+    }
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=0&q=${encodeURIComponent(query)}`;
+      const res = await fetch(url, { headers: { Accept: "application/json" } });
+      if (!res.ok) throw new Error("Search failed");
+      const items = await res.json();
+      searchResults.textContent = "";
+      if (!Array.isArray(items) || items.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "ge-result-item";
+        empty.textContent = "No places found. Try a city, mountain, or landmark.";
+        searchResults.appendChild(empty);
+        searchResults.classList.add("open");
+        return;
+      }
+      items.forEach((it) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ge-result-item";
+        const parts = String(it.display_name || "").split(",");
+        const title = document.createElement("strong");
+        title.textContent = parts[0] || query;
+        const sub = document.createElement("span");
+        sub.textContent = parts.slice(1, 4).join(",").trim();
+        btn.append(title, sub);
+        btn.addEventListener("click", () => {
+          searchInput.value = parts[0] || query;
+          flyToSearchResult(it);
+        });
+        searchResults.appendChild(btn);
+      });
+      searchResults.classList.add("open");
+    } catch {
+      searchResults.classList.remove("open");
     }
   }
 
-  rebuildOrbitTrack(issLat, issLon, true);
-  updateSatelliteTransform(issLat, issLon);
-  pollISS();
-  setInterval(pollISS, 5000);
-
-  // ---- Solar Time & Live UTC Sync ----
-  let useLiveUtc = true;
-  let solarOffsetHours = 0;
-  let followIss = false;
-  let autoSpin = false;
-
-  const sunDirVec = new THREE.Vector3();
-  function updateSolarLighting() {
-    const { latDeg, lonDeg } = getSubsolarLatLon(useLiveUtc ? 0 : solarOffsetHours);
-    sunDirVec.copy(latLonToVec3(latDeg, lonDeg, 1.0)).normalize();
-    earthMat.uniforms.uSunDir.value.copy(sunDirVec);
-    cloudMat.uniforms.uSunDir.value.copy(sunDirVec);
-    atmoMat.uniforms.uSunDir.value.copy(sunDirVec);
-    sunLight.position.copy(sunDirVec).multiplyScalar(90);
-    sunSprite.position.copy(sunDirVec).multiplyScalar(140);
-  }
-  updateSolarLighting();
-
-  // ---- Smooth Camera Fly-To System & Presets ----
-  let flyCam = null;
-  let flyTgt = null;
-  controls.addEventListener("start", () => {
-    flyCam = null;
-    flyTgt = null;
-    followIss = false;
+  searchInput?.addEventListener("input", () => {
+    const hasVal = searchInput.value.trim().length > 0;
+    searchClear?.classList.toggle("show", hasVal);
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => runPlaceSearch(searchInput.value), 360);
   });
 
-  function flyToLatLon(lat, lon, distMult = 2.65) {
-    followIss = false;
-    flyCam = latLonToVec3(lat, lon, EARTH_R * distMult);
-    flyTgt = new THREE.Vector3(0, 0, 0);
-  }
-
-  // Hero "Satellite Horizon" framing: places our 3D Satellite in the foreground with curved glowing Earth + Sun behind it!
-  function flyToSatelliteHorizon() {
-    followIss = true;
-    const satPos = satellite.position.clone();
-    const normal = satPos.clone().normalize();
-    const up = new THREE.Vector3(0, 1, 0);
-    const tangent = new THREE.Vector3().crossVectors(up, normal).normalize();
-    if (tangent.lengthSq() < 0.01) tangent.set(1, 0, 0);
-    const camOffset = normal.clone().multiplyScalar(2.65)
-      .addScaledVector(tangent, 1.55)
-      .addScaledVector(up, 0.55);
-    flyCam = satPos.clone().add(camOffset);
-    flyTgt = satPos.clone().multiplyScalar(0.55);
-  }
-
-  // Start right in the cinematic Satellite Horizon view!
-  flyToSatelliteHorizon();
-  camera.position.copy(flyCam);
-  controls.target.copy(flyTgt);
-  controls.update();
-  flyCam = null;
-  flyTgt = null;
-
-  // ---- Wire Interactive Mobile UI ----
-  const presets = document.querySelectorAll(".le-preset");
-  function setActivePreset(view) {
-    presets.forEach((b) => b.classList.toggle("active", b.dataset.view === view));
-  }
-
-  presets.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const v = btn.dataset.view;
-      setActivePreset(v);
-      if (v === "horizon") {
-        flyToSatelliteHorizon();
-      } else if (v === "iss") {
-        followIss = true;
-        flyCam = satellite.position.clone().normalize().multiplyScalar(EARTH_R * 1.95);
-        flyTgt = new THREE.Vector3(0, 0, 0);
-      } else if (v === "india") {
-        flyToLatLon(22.0, 78.5, 2.35);
-      } else if (v === "europe") {
-        flyToLatLon(42.0, 15.0, 2.20);
-      } else if (v === "americas") {
-        flyToLatLon(28.0, -88.0, 2.55);
-      } else if (v === "globe") {
-        const sub = getSubsolarLatLon(useLiveUtc ? 0 : solarOffsetHours);
-        flyToLatLon(16.0, sub.lonDeg - 28, isPhone ? 3.45 : 2.95);
-      } else if (v === "night") {
-        const sub = getSubsolarLatLon(useLiveUtc ? 0 : solarOffsetHours);
-        let nightLon = sub.lonDeg + 170;
-        if (nightLon > 180) nightLon -= 360;
-        flyToLatLon(28.0, nightLon, 2.45);
-      }
-    });
+  searchForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    runPlaceSearch(searchInput.value);
   });
 
-  document.getElementById("btnFocusIss")?.addEventListener("click", () => {
-    setActivePreset("horizon");
-    flyToSatelliteHorizon();
+  searchClear?.addEventListener("click", () => {
+    searchInput.value = "";
+    searchClear.classList.remove("show");
+    searchResults.classList.remove("open");
+    if (searchPin) { searchPin.remove(); searchPin = null; }
   });
 
-  const btnToggleSpin = document.getElementById("btnToggleSpin");
-  const btnSpinGlobe = document.getElementById("btnSpinGlobe");
-  function toggleSpin() {
+  document.addEventListener("click", (e) => {
+    if (!searchForm?.contains(e.target)) searchResults?.classList.remove("open");
+  });
+
+  // ---- Right Floating Tool Stack Controls ----
+  btnToggle3D?.addEventListener("click", () => {
+    const nextPitch = map.getPitch() >= 25 ? 0 : 60;
+    map.easeTo({ pitch: nextPitch, duration: 750 });
+  });
+
+  document.getElementById("btnCompass")?.addEventListener("click", () => {
+    map.easeTo({ bearing: 0, pitch: 0, duration: 700 });
+  });
+
+  document.getElementById("btnMyLoc")?.addEventListener("click", () => {
+    if (!navigator.geolocation) {
+      showNotice("GPS location is not supported in this browser.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        autoSpin = false;
+        document.getElementById("btnSpin")?.classList.remove("active");
+        if (userPin) userPin.remove();
+        userPin = new maplibregl.Marker({ color: "#38bdf8" })
+          .setLngLat([longitude, latitude])
+          .addTo(map);
+        map.flyTo({ center: [longitude, latitude], zoom: 15.2, pitch: 55, duration: 2400 });
+      },
+      () => {
+        showNotice("Location permission denied. Enable GPS to fly to your live location.");
+        setTimeout(() => noticeEl?.classList.remove("show"), 4000);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  });
+
+  // Distance Ruler Tool
+  const measureBar = document.getElementById("geMeasureBar");
+  const btnMeasure = document.getElementById("btnMeasure");
+  function setMeasureMode(on) {
+    measureMode = Boolean(on);
+    btnMeasure?.classList.toggle("active", measureMode);
+    measureBar?.classList.toggle("open", measureMode);
+    map.getCanvas().style.cursor = measureMode ? "crosshair" : "";
+    updateMeasureLayer();
+  }
+  btnMeasure?.addEventListener("click", () => setMeasureMode(!measureMode));
+  document.getElementById("btnMeasureDone")?.addEventListener("click", () => setMeasureMode(false));
+  document.getElementById("btnMeasureUndo")?.addEventListener("click", () => {
+    measurePoints.pop();
+    updateMeasureLayer();
+  });
+  document.getElementById("btnMeasureClear")?.addEventListener("click", () => {
+    measurePoints = [];
+    updateMeasureLayer();
+  });
+
+  map.on("click", (e) => {
+    if (!measureMode) return;
+    measurePoints.push([e.lngLat.lng, e.lngLat.lat]);
+    updateMeasureLayer();
+  });
+
+  // Auto-Rotate Globe from Space
+  const btnSpin = document.getElementById("btnSpin");
+  btnSpin?.addEventListener("click", () => {
     autoSpin = !autoSpin;
-    controls.autoRotate = autoSpin;
-    controls.autoRotateSpeed = 0.65;
-    btnToggleSpin?.classList.toggle("active", autoSpin);
-    btnSpinGlobe?.classList.toggle("active", autoSpin);
+    btnSpin.classList.toggle("active", autoSpin);
+  });
+  map.on("mousedown", () => { autoSpin = false; btnSpin?.classList.remove("active"); });
+  map.on("touchstart", () => { autoSpin = false; btnSpin?.classList.remove("active"); });
+
+  function spinStep() {
+    requestAnimationFrame(spinStep);
+    if (autoSpin && map.getZoom() < 5.5) {
+      const c = map.getCenter();
+      map.jumpTo({ center: [c.lng + 0.14, c.lat] });
+    }
   }
-  btnToggleSpin?.addEventListener("click", toggleSpin);
-  btnSpinGlobe?.addEventListener("click", toggleSpin);
+  requestAnimationFrame(spinStep);
 
-  // Settings Sheet
-  const sheet = document.getElementById("leSettingsSheet");
-  const camDrawer = document.getElementById("leCamDrawer");
-  const camIframe = document.getElementById("leCamIframe");
+  // ---- Layers Sheet & Basemap Switcher ----
+  const layersSheet = document.getElementById("geLayersSheet");
+  const camDrawer = document.getElementById("geCamDrawer");
+  const camIframe = document.getElementById("geCamIframe");
 
-  document.getElementById("btnOpenSheet")?.addEventListener("click", () => {
+  document.getElementById("btnLayers")?.addEventListener("click", () => {
     camDrawer?.classList.remove("open");
     if (camIframe) camIframe.src = "";
-    sheet?.classList.toggle("open");
+    layersSheet?.classList.toggle("open");
   });
-  document.getElementById("btnCloseSheet")?.addEventListener("click", () => sheet?.classList.remove("open"));
+  document.getElementById("btnCloseLayers")?.addEventListener("click", () => layersSheet?.classList.remove("open"));
 
-  // Live Space Camera Drawer
+  // Live ISS Camera Drawer
   let activeVid = "1NnJYU17ulc";
   function openLiveCam(vid) {
     activeVid = vid || activeVid;
@@ -1036,162 +583,115 @@ import { OrbitControls } from "/vendor/three-bundle.js";
     }
   }
   document.getElementById("btnLiveCam")?.addEventListener("click", () => {
-    sheet?.classList.remove("open");
-    const isOpen = camDrawer?.classList.toggle("open");
-    if (isOpen) openLiveCam(activeVid);
+    layersSheet?.classList.remove("open");
+    const open = camDrawer?.classList.toggle("open");
+    if (open) openLiveCam(activeVid);
     else if (camIframe) camIframe.src = "";
   });
   document.getElementById("btnCloseCam")?.addEventListener("click", () => {
     camDrawer?.classList.remove("open");
     if (camIframe) camIframe.src = "";
   });
-  document.querySelectorAll(".le-cam-tab").forEach((tab) => {
+  document.querySelectorAll(".ge-tab").forEach((tab) => {
     tab.addEventListener("click", () => {
-      document.querySelectorAll(".le-cam-tab").forEach((t) => t.classList.remove("active"));
+      document.querySelectorAll(".ge-tab").forEach((t) => t.classList.remove("active"));
       tab.classList.add("active");
       openLiveCam(tab.dataset.vid);
     });
   });
 
-  // Layer Toggles
-  const btnClouds = document.getElementById("btnClouds");
-  btnClouds?.addEventListener("click", () => {
-    const on = btnClouds.classList.toggle("active");
-    cloudMesh.visible = on;
-    earthMat.uniforms.uCloudsOn.value = on ? 1.0 : 0.0;
-  });
-
-  const btnCities = document.getElementById("btnCities");
-  btnCities?.addEventListener("click", () => {
-    const on = btnCities.classList.toggle("active");
-    earthMat.uniforms.uCitiesOn.value = on ? 1.0 : 0.0;
-  });
-
-  const btnAuroras = document.getElementById("btnAuroras");
-  btnAuroras?.addEventListener("click", () => {
-    const on = btnAuroras.classList.toggle("active");
-    auroraMesh.visible = on;
-  });
-
-  const btnOrbitLine = document.getElementById("btnOrbitLine");
-  btnOrbitLine?.addEventListener("click", () => {
-    const on = btnOrbitLine.classList.toggle("active");
-    orbitLine.visible = on;
-  });
-
-  const btnSatModel = document.getElementById("btnSatModel");
-  btnSatModel?.addEventListener("click", () => {
-    const on = btnSatModel.classList.toggle("active");
-    satellite.visible = on;
-  });
-
-  const btnQuality = document.getElementById("btnQuality");
-  let highQ = false;
-  btnQuality?.addEventListener("click", () => {
-    highQ = !highQ;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, highQ ? 2.0 : 1.35));
-    btnQuality.textContent = highQ ? "Ultra 2x" : "Smooth 60";
-    btnQuality.classList.toggle("active", true);
-  });
-
-  const btnSyncUtc = document.getElementById("btnSyncUtc");
-  const timeSlider = document.getElementById("leTimeSlider");
-  const offsetLabel = document.getElementById("leOffsetLabel");
-  btnSyncUtc?.addEventListener("click", () => {
-    useLiveUtc = true;
-    solarOffsetHours = 0;
-    if (timeSlider) timeSlider.value = "0";
-    if (offsetLabel) offsetLabel.textContent = "Live";
-    btnSyncUtc.classList.add("active");
-    updateSolarLighting();
-  });
-  timeSlider?.addEventListener("input", () => {
-    solarOffsetHours = parseFloat(timeSlider.value);
-    useLiveUtc = Math.abs(solarOffsetHours) < 0.01;
-    btnSyncUtc?.classList.toggle("active", useLiveUtc);
-    if (offsetLabel) {
-      offsetLabel.textContent = useLiveUtc ? "Live" : `${solarOffsetHours > 0 ? "+" : ""}${solarOffsetHours.toFixed(1)}h`;
-    }
-    updateSolarLighting();
-  });
-
-  // ---- Main 60 FPS Animation Loop ----
-  let lastT = performance.now();
-  let lastHudT = 0;
-  const satPrev = new THREE.Vector3();
-
-  function animate(now) {
-    requestAnimationFrame(animate);
-    const dt = Math.min(0.05, (now - lastT) / 1000 || 0.016);
-    lastT = now;
-
-    // Gentle cloud drift + synchronized ground shadow shift
-    cloudMesh.rotation.y += dt * 0.0042;
-    const relShift = (cloudMesh.rotation.y / (Math.PI * 2)) % 1;
-    earthMat.uniforms.uCloudShift.value = ((relShift % 1) + 1) % 1;
-    auroraMat.uniforms.uTime.value += dt;
-
-    // Smoothly advance satellite along live 51.6° orbit between API polls (or demo orbit if offline)
-    satPrev.copy(satellite.position);
-    if (!issLive) {
-      demoAngle += dt * 0.038;
-      issLat = Math.sin(demoAngle) * 51.6;
-      issLon = ((((issLon + dt * 2.2) + 180) % 360) + 360) % 360 - 180;
-      updateSatelliteTransform(issLat, issLon);
-    } else {
-      // Gentle real-time forward drift (~0.06 deg/sec) between 5s polls
-      issLon = ((((issLon + dt * 0.06) + 180) % 360) + 360) % 360 - 180;
-      updateSatelliteTransform(issLat, issLon);
-    }
-
-    // Pulse navigation beacon on the 3D satellite
-    if (satellite.userData.beacon) {
-      const pulse = 0.5 + 0.5 * Math.sin(now * 0.005);
-      satellite.userData.beacon.scale.setScalar(0.8 + pulse * 0.55);
-    }
-
-    // Keep camera smoothly locked if following ISS
-    if (followIss && !flyCam) {
-      const delta = satellite.position.clone().sub(satPrev);
-      camera.position.add(delta);
-      controls.target.add(delta.multiplyScalar(0.6));
-    }
-
-    if (flyCam && flyTgt) {
-      camera.position.lerp(flyCam, 0.085);
-      controls.target.lerp(flyTgt, 0.085);
-      if (camera.position.distanceTo(flyCam) < 0.08 && controls.target.distanceTo(flyTgt) < 0.08) {
-        flyCam = null;
-        flyTgt = null;
+  // Basemap Switcher (Hybrid / Clean Satellite / Street Map)
+  const togLabels = document.getElementById("togLabels");
+  const togRoads = document.getElementById("togRoads");
+  document.querySelectorAll(".ge-style-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      document.querySelectorAll(".ge-style-card").forEach((c) => c.classList.remove("active"));
+      card.classList.add("active");
+      const mode = card.dataset.basemap;
+      if (mode === "hybrid") {
+        map.setLayoutProperty("layer-satellite", "visibility", "visible");
+        map.setLayoutProperty("layer-streets", "visibility", "none");
+        labelsOn = true;
+        map.setLayoutProperty("layer-labels", "visibility", "visible");
+        togLabels?.classList.add("active");
+      } else if (mode === "clean") {
+        map.setLayoutProperty("layer-satellite", "visibility", "visible");
+        map.setLayoutProperty("layer-streets", "visibility", "none");
+        labelsOn = false;
+        roadsOn = false;
+        map.setLayoutProperty("layer-labels", "visibility", "none");
+        map.setLayoutProperty("layer-roads", "visibility", "none");
+        togLabels?.classList.remove("active");
+        togRoads?.classList.remove("active");
+      } else if (mode === "streets") {
+        map.setLayoutProperty("layer-satellite", "visibility", "none");
+        map.setLayoutProperty("layer-streets", "visibility", "visible");
+        map.setLayoutProperty("layer-labels", "visibility", "none");
+        map.setLayoutProperty("layer-roads", "visibility", "none");
       }
-    }
+    });
+  });
 
-    // Update UTC clock, sun position & ISS telemetry strip ~2x/sec
-    if (now - lastHudT >= 500) {
-      lastHudT = now;
-      if (useLiveUtc) updateSolarLighting();
-      const d = new Date();
-      if (elClock) {
-        elClock.textContent = `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}:${String(d.getUTCSeconds()).padStart(2, "0")} UTC`;
+  document.getElementById("togTerrain")?.addEventListener("click", (e) => {
+    terrainOn = !terrainOn;
+    e.currentTarget.classList.toggle("active", terrainOn);
+    map.setTerrain(terrainOn ? { source: "terrainDem", exaggeration: 1.5 } : null);
+  });
+
+  document.getElementById("togGlobe")?.addEventListener("click", (e) => {
+    globeOn = !globeOn;
+    e.currentTarget.classList.toggle("active", globeOn);
+    map.setProjection({ type: globeOn ? "globe" : "mercator" });
+  });
+
+  togLabels?.addEventListener("click", () => {
+    labelsOn = !labelsOn;
+    togLabels.classList.toggle("active", labelsOn);
+    map.setLayoutProperty("layer-labels", "visibility", labelsOn ? "visible" : "none");
+  });
+
+  togRoads?.addEventListener("click", () => {
+    roadsOn = !roadsOn;
+    togRoads.classList.toggle("active", roadsOn);
+    map.setLayoutProperty("layer-roads", "visibility", roadsOn ? "visible" : "none");
+  });
+
+  document.getElementById("togIss")?.addEventListener("click", (e) => {
+    issTrackOn = !issTrackOn;
+    e.currentTarget.classList.toggle("active", issTrackOn);
+    map.setLayoutProperty("iss-track-line", "visibility", issTrackOn ? "visible" : "none");
+    if (issMarker) issMarker.getElement().style.display = issTrackOn ? "flex" : "none";
+  });
+
+  // ---- Bottom Voyager Quick-Fly Presets ----
+  const FLY_PRESETS = {
+    space:    { center: [78.96, 22.0],  zoom: isPhone ? 1.35 : 2.15, pitch: 0,  bearing: 0 },
+    india:    { center: [78.96, 22.5],  zoom: isPhone ? 4.2 : 5.0,   pitch: 15, bearing: 0 },
+    everest:  { center: [86.925, 27.988], zoom: 12.6, pitch: 72, bearing: -32 },
+    taj:      { center: [78.0421, 27.1751], zoom: 16.5, pitch: 60, bearing: 20 },
+    canyon:   { center: [-112.1129, 36.1069], zoom: 12.4, pitch: 68, bearing: 45 },
+    dubai:    { center: [55.2744, 25.1972], zoom: 14.2, pitch: 62, bearing: -25 },
+    pyramids: { center: [31.1342, 29.9792], zoom: 15.6, pitch: 58, bearing: -30 },
+    paris:    { center: [2.2945, 48.8584], zoom: 15.4, pitch: 60, bearing: 35 },
+    nyc:      { center: [-74.0445, 40.6892], zoom: 14.5, pitch: 62, bearing: 20 }
+  };
+
+  const pills = document.querySelectorAll(".ge-pill");
+  pills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      pills.forEach((p) => p.classList.remove("active"));
+      pill.classList.add("active");
+      autoSpin = false;
+      btnSpin?.classList.remove("active");
+      const key = pill.dataset.fly;
+      if (key === "iss") {
+        map.flyTo({ center: [issLon, issLat], zoom: 4.4, pitch: 40, bearing: 0, duration: 2200 });
+        return;
       }
-      if (elLat) elLat.textContent = `${Math.abs(issLat).toFixed(1)}°${issLat >= 0 ? "N" : "S"}`;
-      if (elLon) elLon.textContent = `${Math.abs(issLon).toFixed(1)}°${issLon >= 0 ? "E" : "W"}`;
-      if (elAlt) elAlt.textContent = `${issAlt} km`;
-      if (elState) {
-        const satUnit = satellite.position.clone().normalize();
-        const isSunlit = satUnit.dot(sunDirVec) > -0.05;
-        elState.textContent = issLive ? (isSunlit ? "DAY" : "NIGHT") : "SIM";
+      const cfg = FLY_PRESETS[key];
+      if (cfg) {
+        map.flyTo({ ...cfg, duration: 2400, essential: true });
       }
-    }
-
-    controls.update();
-    renderer.render(scene, camera);
-  }
-  requestAnimationFrame(animate);
-
-  window.addEventListener("resize", () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    });
   });
 })();

@@ -6,22 +6,17 @@
 waitGX().then((GX) => {
   const { THREE, renderer, earthMeshRef, starSpriteTex, registerItem } = GX;
 
-  // Mobile-first 3-tier graphics switcher (defaults to Smooth 60 FPS on phones!)
+  // Mobile-first 3-tier graphics engine (defaults to locked Smooth 60 FPS on phones!)
   const TIERS = ["smooth", "balanced", "ultra"];
   const TIER_CFG = {
-    smooth:   { label: "⚡ Smooth 60",  maxDpr: 1.35, bloom: false, bloomStr: 0.0 },
-    balanced: { label: "⚡ HDR Glow",   maxDpr: 1.5,  bloom: true,  bloomStr: 0.36 },
-    ultra:    { label: "⚡ Ultra HDR",  maxDpr: 2.0,  bloom: true,  bloomStr: 0.44 }
+    smooth:   { label: "Smooth 60",  maxDpr: 1.35, bloom: false, bloomStr: 0.0 },
+    balanced: { label: "HDR Glow",   maxDpr: 1.5,  bloom: true,  bloomStr: 0.36 },
+    ultra:    { label: "Ultra HDR",  maxDpr: 2.0,  bloom: true,  bloomStr: 0.44 }
   };
 
   const Q_KEY = "galaxy-x-mob-quality-v2";
   let quality = localStorage.getItem(Q_KEY) || "smooth";
   if (!TIER_CFG[quality]) quality = "smooth";
-
-  const btnQ = document.createElement("button");
-  btnQ.type = "button";
-  btnQ.className = "btn";
-  btnQ.title = "Switch Mobile Performance: Smooth 60 -> HDR Glow -> Ultra HDR";
 
   let bloomTimer = null;
   function syncBloom(cfg) {
@@ -37,8 +32,6 @@ waitGX().then((GX) => {
     const cfg = TIER_CFG[quality];
     localStorage.setItem(Q_KEY, quality);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cfg.maxDpr));
-    btnQ.textContent = cfg.label;
-    btnQ.classList.toggle("btn-primary", quality !== "smooth");
 
     if (bloomTimer) { clearInterval(bloomTimer); bloomTimer = null; }
     if (!syncBloom(cfg)) {
@@ -47,12 +40,11 @@ waitGX().then((GX) => {
         if (syncBloom(cfg) || ++tries > 80) { clearInterval(bloomTimer); bloomTimer = null; }
       }, 100);
     }
+    return cfg.label;
   }
 
-  btnQ.addEventListener("click", () => {
-    applyQ(TIERS[(TIERS.indexOf(quality) + 1) % TIERS.length]);
-  });
-  document.querySelector(".controls")?.appendChild(btnQ);
+  GX.getQualityLabel = () => TIER_CFG[quality]?.label || "Smooth 60";
+  GX.cycleQuality = () => applyQ(TIERS[(TIERS.indexOf(quality) + 1) % TIERS.length]);
   applyQ(quality);
 
   // Live ISS Beacon Orbiting 3D Earth

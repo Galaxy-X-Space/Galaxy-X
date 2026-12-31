@@ -2,7 +2,7 @@
   if (window.__gxRealLoaded) return;
   window.__gxRealLoaded = true;
 
-  // 1. Mobile Dark-Glass Dock, Quick-Target Strip, Telemetry Labels & Cinema Mode CSS
+  // 1. Perfected Cohesive Dark-Glass Mobile Console, Tools Sheet & Telemetry Labels CSS
   const css = document.createElement('style');
   css.textContent = `
     body { background: #010206 !important; }
@@ -10,16 +10,16 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 2px 6px !important;
+      padding: 2px 7px !important;
       border-radius: 6px !important;
-      background: rgba(3, 8, 20, 0.58) !important;
-      border: 1px solid rgba(148, 197, 255, 0.22) !important;
+      background: rgba(3, 8, 20, 0.64) !important;
+      border: 1px solid rgba(148, 197, 255, 0.24) !important;
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
       font-size: 0.62rem !important;
       font-weight: 600 !important;
-      letter-spacing: 0.04em !important;
-      color: rgba(238, 246, 255, 0.96) !important;
+      letter-spacing: 0.03em !important;
+      color: rgba(241, 248, 255, 0.96) !important;
       text-shadow: 0 1px 6px rgba(0, 0, 0, 0.98) !important;
       transform: translate3d(-50%, -145%, 0) !important;
       contain: layout style;
@@ -30,84 +30,95 @@
       background: #7dd3fc; box-shadow: 0 0 6px rgba(125, 211, 252, 0.85); flex-shrink: 0;
     }
     .space-label.sun-lbl {
-      border-color: rgba(251, 191, 36, 0.52) !important;
+      border-color: rgba(251, 191, 36, 0.56) !important;
       color: #fef3c7 !important;
-      background: rgba(28, 14, 3, 0.64) !important;
+      background: rgba(28, 14, 3, 0.72) !important;
     }
     .space-label.sun-lbl::before { background: #fbbf24; box-shadow: 0 0 8px rgba(251, 191, 36, 0.95); }
     .space-label.gal {
-      border-color: rgba(125, 211, 252, 0.36) !important;
+      border-color: rgba(125, 211, 252, 0.34) !important;
       color: #bae6fd !important;
-      font-size: 0.58rem !important;
-      background: rgba(5, 12, 28, 0.48) !important;
+      font-size: 0.57rem !important;
+      background: rgba(5, 12, 28, 0.54) !important;
     }
     .space-label.gal::before { background: #a5b4fc; box-shadow: 0 0 7px rgba(165, 180, 252, 0.9); }
     .space-label.bh { border-color: rgba(245, 158, 11, 0.58) !important; color: #fcd34d !important; }
     .space-label.bh::before { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.95); }
-    .space-label.probe-lbl {
-      border-color: rgba(52, 211, 153, 0.45) !important;
-      color: #a7f3d0 !important;
-      font-size: 0.57rem !important;
-    }
-    .space-label.probe-lbl::before { background: #34d399; box-shadow: 0 0 7px rgba(52, 211, 153, 0.9); }
-    .space-label.gx-subtle-lbl {
-      font-size: 0.56rem !important; opacity: 0.84;
-      background: rgba(4, 10, 22, 0.44) !important;
-      border-color: rgba(148, 197, 255, 0.16) !important;
-    }
-    .space-label.gx-subtle-lbl::before { width: 4px; height: 4px; background: #94a3b8; box-shadow: none; }
 
-    /* Sleek Mobile Dark-Glass Bottom Dock & Quick-Target Strip */
+    /* Hide legacy overlapping bottom toolbars, hints & ghost FAB icons */
+    .hint, .scale-badge, #gx-tv-bar, #gx-tv-dock, .controls,
+    .sky-fab, .sky-fabs, .fab-stack, .mobile-dock, .bottom-controls, .sky-bottom-bar {
+      display: none !important;
+    }
+
+    /* Unified 2-Row Mobile Dark-Glass Bottom Console */
     #gx-mob-dock-wrap {
       position: fixed;
       left: 0;
       right: 0;
       bottom: 0;
-      z-index: 9740;
-      padding: 6px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-      background: linear-gradient(0deg, rgba(1, 3, 9, 0.92) 0%, rgba(1, 3, 9, 0.52) 72%, rgba(1, 3, 9, 0) 100%);
+      z-index: 9760;
+      padding: 8px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      background: linear-gradient(0deg, rgba(2, 6, 16, 0.98) 0%, rgba(2, 6, 16, 0.82) 68%, rgba(2, 6, 16, 0) 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       pointer-events: none;
     }
     .gx-mob-strip {
       display: flex;
+      align-items: center;
       gap: 6px;
-      width: min(480px, 100%);
+      width: min(460px, 100%);
       overflow-x: auto;
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
-      padding: 2px 2px;
+      padding: 2px 6px;
       pointer-events: auto;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
     }
     .gx-mob-strip::-webkit-scrollbar { display: none; }
     .gx-mob-chip {
       flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       padding: 5px 11px;
       border-radius: 999px;
-      border: 1px solid rgba(125, 211, 252, 0.26);
-      background: rgba(8, 16, 34, 0.84);
-      color: #dbeafe;
-      font: 600 0.70rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      border: 1px solid rgba(148, 197, 255, 0.24);
+      background: rgba(11, 21, 42, 0.92);
+      color: #e2e8f0;
+      font: 600 0.71rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0.01em;
       cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
     }
-    .gx-mob-chip:active, .gx-mob-chip.active {
-      background: #0284c7;
-      border-color: #38bdf8;
+    .gx-mob-chip:active { transform: scale(0.95); }
+    .gx-mob-chip.active {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      border-color: #7dd3fc;
       color: #ffffff;
+      box-shadow: 0 0 12px rgba(14, 165, 233, 0.42);
     }
+    .gx-mob-chip svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    /* Solid Cohesive 5-Tab Navigation Dock (Uniform Custom SVG Icons!) */
     .gx-mob-dock {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 5px;
-      width: min(450px, 100%);
+      gap: 4px;
+      width: min(444px, 100%);
       padding: 5px;
-      border-radius: 18px;
-      background: rgba(7, 15, 32, 0.90);
-      border: 1px solid rgba(125, 211, 252, 0.28);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      border-radius: 20px;
+      background: rgba(7, 14, 30, 0.97);
+      border: 1px solid rgba(125, 211, 252, 0.26);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.07);
       pointer-events: auto;
     }
     .gx-dock-tab {
@@ -115,27 +126,94 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
-      min-height: 40px;
-      border-radius: 12px;
+      gap: 3px;
+      min-height: 46px;
+      border-radius: 14px;
       border: 1px solid transparent;
       background: transparent;
-      color: #cbd5e1;
+      color: #94a3b8;
       text-decoration: none;
-      font: 600 0.62rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font: 600 0.63rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0.01em;
       cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
     }
-    .gx-dock-tab span.ico { font-size: 0.92rem; line-height: 1; }
+    .gx-dock-tab svg {
+      width: 19px;
+      height: 19px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
     .gx-dock-tab.active {
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.34), rgba(37, 99, 235, 0.34));
-      border-color: rgba(56, 189, 248, 0.72);
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(37, 99, 235, 0.32));
+      border-color: rgba(56, 189, 248, 0.68);
       color: #ffffff;
+      box-shadow: 0 0 14px rgba(14, 165, 233, 0.24);
     }
     .gx-dock-tab.earth-tab {
-      color: #6ee7b7;
+      color: #34d399;
+    }
+    .gx-dock-tab.earth-tab:active {
+      background: rgba(16, 185, 129, 0.20);
+      border-color: rgba(52, 211, 153, 0.55);
     }
 
-    /* Compact Live Telemetry Pill (Top-Left below topbar on Mobile) */
+    /* Sleek Slide-Up Tools Sheet */
+    #gx-mob-tools {
+      position: fixed;
+      left: 50%;
+      bottom: calc(110px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 9770;
+      width: min(410px, calc(100vw - 20px));
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(7, 14, 30, 0.97);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.82);
+      display: none;
+    }
+    #gx-mob-tools.open { display: block; }
+    .gx-tools-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font: 700 0.78rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #e0f2fe;
+      letter-spacing: 0.03em;
+    }
+    .gx-tools-close {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: rgba(30, 41, 59, 0.85); color: #f8fafc;
+      font-size: 1.1rem; cursor: pointer;
+    }
+    .gx-tools-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .gx-tool-chip {
+      padding: 9px 10px;
+      border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(15, 23, 42, 0.88);
+      color: #e2e8f0;
+      font: 600 0.75rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      text-align: center;
+      cursor: pointer;
+    }
+    .gx-tool-chip.active {
+      background: rgba(2, 132, 199, 0.34);
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    /* Compact Top Live Telemetry Pill */
     #gx-mob-telemetry {
       position: fixed;
       top: calc(56px + env(safe-area-inset-top));
@@ -145,10 +223,10 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 4px 11px;
+      padding: 4px 12px;
       border-radius: 999px;
-      background: rgba(5, 12, 26, 0.76);
-      border: 1px solid rgba(56, 189, 248, 0.24);
+      background: rgba(5, 12, 26, 0.80);
+      border: 1px solid rgba(56, 189, 248, 0.26);
       font: 600 0.65rem ui-monospace, SFMono-Regular, Menlo, monospace;
       color: #bae6fd;
       pointer-events: none;
@@ -158,13 +236,13 @@
       text-overflow: ellipsis;
     }
     #gx-mob-telemetry strong { color: #ffffff; }
-    #gx-mob-telemetry .fps { color: #6ee7b7; }
+    #gx-mob-telemetry .fps { color: #34d399; }
 
-    /* Quick-Jump Spotlight Overlay */
+    /* Quick-Jump Spotlight Search Overlay */
     #gx-cmd-overlay {
       position: fixed; inset: 0; z-index: 9850;
       display: none; align-items: flex-start; justify-content: center;
-      padding-top: 12vh; background: rgba(2, 6, 18, 0.78);
+      padding-top: 12vh; background: rgba(2, 6, 18, 0.82);
     }
     #gx-cmd-overlay.open { display: flex; }
     #gx-cmd-box {
@@ -186,38 +264,47 @@
     .gx-cmd-item:hover, .gx-cmd-item.active { background: rgba(2, 132, 199, 0.35); color: #fff; }
     .gx-cmd-item small { color: #7dd3fc; font-size: 0.68rem; }
 
-    /* Hide legacy hint & bulky TV bar when minimized on phone so bottom dock stays crisp */
-    .hint, .scale-badge { display: none !important; }
-    body.gx-tv-min #gx-tv-bar { display: none !important; }
-
     /* Cinema Mode */
     body.gx-cinema-mode .topbar,
     body.gx-cinema-mode #labels,
     body.gx-cinema-mode #gx-mob-dock-wrap,
     body.gx-cinema-mode #gx-mob-telemetry,
+    body.gx-cinema-mode #gx-mob-tools,
     body.gx-cinema-mode #gx-sim-bar,
-    body.gx-cinema-mode #gx-tv-bar,
-    body.gx-cinema-mode #gx-tv-dock,
     body.gx-cinema-mode #gx-astro-actor {
       opacity: 0 !important; pointer-events: none !important; transition: opacity 0.3s ease;
     }
     #gx-cinema-exit {
       position: fixed; top: max(12px, env(safe-area-inset-top)); right: 14px; z-index: 9800;
       display: none; padding: 7px 14px; border-radius: 999px;
-      border: 1px solid rgba(125, 211, 252, 0.5);
-      background: rgba(5, 12, 26, 0.88); color: #e0f2fe;
+      border: 1px solid rgba(125, 211, 252, 0.55);
+      background: rgba(5, 12, 26, 0.92); color: #e0f2fe;
       font: 600 0.76rem system-ui, sans-serif; cursor: pointer;
     }
     body.gx-cinema-mode #gx-cinema-exit { display: inline-flex; }
   `;
   document.head.appendChild(css);
 
-  // Start with TV Host dock minimized so the mobile 3D canvas opens 100% clear
-  window.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => {
-      document.body.classList.add('gx-tv-min');
-    }, 60);
-  });
+  // Safely hide any legacy ghost floating buttons sitting underneath our unified bottom dock
+  function hideLegacyBottomGhosts() {
+    const keepIds = new Set([
+      'gx-mob-dock-wrap', 'gx-mob-tools', 'gx-sim-bar', 'gx-cmd-overlay',
+      'gx-mob-telemetry', 'gx-cinema-exit', 'labels', 'infoCard', 'infoPanel', 'info', 'aiBox'
+    ]);
+    const vh = window.innerHeight || 800;
+    Array.from(document.body.children).forEach((el) => {
+      if (!el || el.tagName === 'CANVAS' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+      if (keepIds.has(el.id)) return;
+      if (el.classList.contains('topbar') || el.classList.contains('info-card') || el.classList.contains('info-panel') || el.classList.contains('sheet')) return;
+      const cs = window.getComputedStyle(el);
+      if (cs.position !== 'fixed' && cs.position !== 'absolute') return;
+      const rect = el.getBoundingClientRect();
+      // Only suppress small floating dock/button overlays positioned in the bottom 155px (never large modals or drawers)
+      if (rect.height > 0 && rect.height < 120 && rect.bottom >= vh - 165 && rect.top > vh * 0.55) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
+  }
 
   function waitForGX(cb, tries = 0) {
     const gx = window.GX;
@@ -268,10 +355,10 @@
       return val / norm;
     }
 
-    // ---- A. Cinema Lighting, Tone Mapping & Clean Legacy Star Dots ----
+    // ---- A. Richer Cinema Lighting (Luminous Planet Colors, Zero Pitch-Black Silhouettes) ----
     try {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.20;
+      renderer.toneMappingExposure = 1.24;
       if (scene.background && typeof scene.background.setHex === 'function') {
         scene.background.setHex(0x010206);
       }
@@ -281,20 +368,22 @@
 
       scene.children.forEach((obj) => {
         if (obj.isHemisphereLight) {
-          obj.intensity = 0.38;
-          obj.color.setHex(0x9bc4ff);
-          obj.groundColor.setHex(0x0a1224);
+          obj.intensity = 0.62;
+          obj.color.setHex(0xb8d8ff);
+          obj.groundColor.setHex(0x16243d);
         } else if (obj.isPointLight) {
-          obj.intensity = 6.2;
-          obj.color.setHex(0xfff5e0);
+          obj.intensity = 7.2;
+          obj.color.setHex(0xfff6e5);
         }
         if (obj.isPoints && obj.geometry?.attributes?.position?.count >= 4000) {
           obj.visible = false;
         }
       });
+      // Subtle ambient bounce so Jupiter's cloud bands & dark planet limbs stay crisp and vivid
+      scene.add(new THREE.AmbientLight(0x88b0e6, 0.24));
     } catch {}
 
-    // ---- B. 10,000-Star GPU Blackbody Starfield + 2048x1024 Astrophotography Milky Way Dome ----
+    // ---- B. 10,500-Star GPU Blackbody Starfield + 2048x1024 Milky Way Dome ----
     const starfieldMat = (() => {
       const r = rng(77412);
       const count = isPhone ? 10500 : 18000;
@@ -369,7 +458,6 @@
       pts.frustumCulled = false;
       scene.add(pts);
 
-      // 75 Diffraction-Spike Hero Stars
       const heroCount = isPhone ? 75 : 130;
       const hPos = new Float32Array(heroCount * 3);
       const hCol = new Float32Array(heroCount * 3);
@@ -494,7 +582,7 @@
 
     // ---- C. Blazing Cinema Sun Corona + Anamorphic Streak + 3D Solar Wind + Twin Comets ----
     solarGroup.rotation.set(0, 0, 0);
-    if (sunMesh) sunMesh.scale.setScalar(1.28);
+    if (sunMesh) sunMesh.scale.setScalar(1.24);
 
     function makeSolarCoronaFlareTex() {
       const size = 512;
@@ -557,24 +645,23 @@
       sunCorona.material.map = makeSolarCoronaFlareTex();
       sunCorona.material.opacity = 0.98;
       sunCorona.material.needsUpdate = true;
-      sunCorona.scale.set(50, 50, 1);
+      sunCorona.scale.set(48, 48, 1);
     }
 
     const sunBigHalo = new THREE.Sprite(new THREE.SpriteMaterial({
       map: sunGlowTex, color: 0xff9e2c, transparent: true, opacity: 0.66,
       blending: THREE.AdditiveBlending, depthWrite: false
     }));
-    sunBigHalo.scale.set(84, 84, 1);
+    sunBigHalo.scale.set(82, 82, 1);
     solarGroup.add(sunBigHalo);
 
     const sunStreak = new THREE.Sprite(new THREE.SpriteMaterial({
       map: makeAnamorphicStreakTex(), transparent: true, opacity: 0.36,
       blending: THREE.AdditiveBlending, depthWrite: false
     }));
-    sunStreak.scale.set(106, 10, 1);
+    sunStreak.scale.set(104, 10, 1);
     solarGroup.add(sunStreak);
 
-    // Lightweight 3D Solar Wind Particles
     const solarWind = (() => {
       const count = isPhone ? 190 : 360;
       const r = rng(5512);
@@ -605,7 +692,6 @@
       return { pts, dirs, radii, speeds, count };
     })();
 
-    // Twin Streaking Comets (matches the mobile space concept look!)
     function makeCometTailTex(coreCol, midCol) {
       const c = document.createElement('canvas'); c.width = 256; c.height = 64;
       const ctx = c.getContext('2d');
@@ -649,10 +735,10 @@
       return grp;
     }
 
-    createStreakingComet([-36, 32, -52], [0.22, 0.15, 0.58], [34, 8.5], 'rgba(224,248,255,0.95)', 'rgba(96,192,255,0.45)');
-    createStreakingComet([40, 26, -64], [0.20, -0.18, 2.48], [32, 8.0], 'rgba(255,244,214,0.92)', 'rgba(147,197,253,0.42)');
+    createStreakingComet([-38, 34, -56], [0.22, 0.15, 0.58], [32, 8.0], 'rgba(224,248,255,0.95)', 'rgba(96,192,255,0.45)');
+    createStreakingComet([42, 28, -68], [0.20, -0.18, 2.48], [30, 7.5], 'rgba(255,244,214,0.92)', 'rgba(147,197,253,0.42)');
 
-    // ---- D. REAL-GEOGRAPHY PHOTOREALISTIC EARTH (1024x512 Phone / 2048x1024 Tablet) ----
+    // ---- D. REAL-GEOGRAPHY PHOTOREALISTIC EARTH ----
     const EARTH_CONTINENTS = [
       [[-168,66],[-162,70],[-150,70],[-136,69],[-122,70],[-105,69],[-94,69],[-84,65],[-78,62],[-70,60],[-62,56],[-54,50],[-60,45],[-67,44],[-71,41],[-76,36],[-80,31],[-81,25],[-83,29],[-89,29],[-96,28],[-98,22],[-94,18],[-88,21],[-84,11],[-78,8],[-83,9],[-89,14],[-98,16],[-105,20],[-110,24],[-114,31],[-118,34],[-123,40],[-125,49],[-134,57],[-146,60],[-156,57],[-162,59]],
       [[-44,60],[-51,65],[-57,74],[-54,80],[-38,83],[-20,81],[-18,72],[-25,66],[-36,64]],
@@ -756,13 +842,13 @@
       const dayC = document.createElement('canvas'); dayC.width = w; dayC.height = h;
       const dayCtx = dayC.getContext('2d');
       const og = dayCtx.createLinearGradient(0, 0, 0, h);
-      og.addColorStop(0.0, '#0a2548'); og.addColorStop(0.50, '#062047'); og.addColorStop(1.0, '#0a2548');
+      og.addColorStop(0.0, '#0c2c54'); og.addColorStop(0.50, '#072552'); og.addColorStop(1.0, '#0c2c54');
       dayCtx.fillStyle = og; dayCtx.fillRect(0, 0, w, h);
 
       dayCtx.save();
-      dayCtx.shadowColor = 'rgba(26, 148, 188, 0.72)';
+      dayCtx.shadowColor = 'rgba(26, 158, 198, 0.76)';
       dayCtx.shadowBlur = w * 0.0085;
-      dayCtx.fillStyle = '#185e88';
+      dayCtx.fillStyle = '#1b6794';
       EARTH_CONTINENTS.forEach((poly) => { tracePoly(dayCtx, poly); dayCtx.fill(); });
       dayCtx.restore();
 
@@ -794,17 +880,17 @@
       dayCtx.clip();
 
       const landGrad = dayCtx.createLinearGradient(0, 0, 0, h);
-      landGrad.addColorStop(0.00, '#dde6f0'); landGrad.addColorStop(0.16, '#4e6b48');
-      landGrad.addColorStop(0.50, '#22592c'); landGrad.addColorStop(0.84, '#cddae8'); landGrad.addColorStop(1.00, '#e8eff7');
+      landGrad.addColorStop(0.00, '#dde6f0'); landGrad.addColorStop(0.16, '#4f7048');
+      landGrad.addColorStop(0.50, '#24622e'); landGrad.addColorStop(0.84, '#cddae8'); landGrad.addColorStop(1.00, '#e8eff7');
       dayCtx.fillStyle = landGrad; dayCtx.fillRect(0, 0, w, h);
 
       [
-        [14, 24, 34, 14, [198, 166, 114], 0.92], [46, 23, 18, 11, [194, 158, 108], 0.90],
-        [66, 40, 24, 10, [176, 148, 102], 0.78], [133, -25, 22, 12, [186, 122, 74], 0.88],
-        [-110, 34, 14, 10, [176, 144, 104], 0.76], [-62, -5, 22, 15, [20, 74, 34], 0.88],
-        [21, 0, 16, 12, [22, 78, 36], 0.86], [79, 21, 14, 12, [46, 98, 44], 0.78],
-        [86, 31, 20, 7, [220, 226, 234], 0.82], [-40, 73, 18, 12, [236, 244, 252], 0.94],
-        [0, -82, 180, 14, [238, 246, 254], 0.96]
+        [14, 24, 34, 14, [202, 170, 118], 0.92], [46, 23, 18, 11, [196, 160, 110], 0.90],
+        [66, 40, 24, 10, [178, 150, 104], 0.78], [133, -25, 22, 12, [190, 126, 78], 0.88],
+        [-110, 34, 14, 10, [178, 146, 106], 0.76], [-62, -5, 22, 15, [22, 80, 36], 0.88],
+        [21, 0, 16, 12, [24, 84, 38], 0.86], [79, 21, 14, 12, [48, 104, 46], 0.78],
+        [86, 31, 20, 7, [224, 230, 238], 0.82], [-40, 73, 18, 12, [238, 245, 252], 0.94],
+        [0, -82, 180, 14, [240, 247, 254], 0.96]
       ].forEach(([lo, la, rxDeg, ryDeg, rgb, alpha]) => {
         const cx = px(lo), cy = py(la);
         const rx = (rxDeg / 360) * w, ry = (ryDeg / 180) * h;
@@ -837,8 +923,8 @@
       EARTH_CITY_HUBS.forEach(([lo, la, rad, count]) => {
         const hx = px(lo), hy = py(la), rr = rad * scaleHub;
         const hg = nightCtx.createRadialGradient(hx, hy, 0, hx, hy, rr * 1.15);
-        hg.addColorStop(0, 'rgba(255, 204, 108, 0.48)');
-        hg.addColorStop(0.5, 'rgba(255, 152, 54, 0.16)');
+        hg.addColorStop(0, 'rgba(255, 208, 114, 0.54)');
+        hg.addColorStop(0.5, 'rgba(255, 156, 56, 0.18)');
         hg.addColorStop(1, 'rgba(0,0,0,0)');
         nightCtx.fillStyle = hg;
         nightCtx.beginPath(); nightCtx.arc(hx, hy, rr * 1.15, 0, Math.PI * 2); nightCtx.fill();
@@ -846,7 +932,7 @@
         for (let i = 0; i < count; i++) {
           const ang = r() * Math.PI * 2, dist = Math.pow(r(), 1.35) * rr;
           const cx = hx + Math.cos(ang) * dist * 1.35, cy = hy + Math.sin(ang) * dist * 0.85;
-          nightCtx.fillStyle = r() > 0.35 ? 'rgba(255, 228, 150, 0.96)' : 'rgba(255, 182, 86, 0.85)';
+          nightCtx.fillStyle = r() > 0.35 ? 'rgba(255, 232, 156, 0.96)' : 'rgba(255, 186, 88, 0.86)';
           nightCtx.beginPath(); nightCtx.arc(cx, cy, (0.75 + r() * 1.7) * scaleHub, 0, Math.PI * 2); nightCtx.fill();
         }
       });
@@ -917,20 +1003,20 @@
             float oceanMask = texture2D(uSpec, vUv).r;
 
             vec2 cUv = vec2(fract(vUv.x - uCloudShift - 0.0025), clamp(vUv.y + 0.002, 0.0, 1.0));
-            float cloudShadow = 1.0 - texture2D(uClouds, cUv).a * 0.34;
-            float dayFactor = smoothstep(-0.12, 0.22, ndl);
-            vec3 litDay = dayCol * (max(ndl, 0.0) * 1.24 + 0.05) * cloudShadow;
+            float cloudShadow = 1.0 - texture2D(uClouds, cUv).a * 0.32;
+            float dayFactor = smoothstep(-0.14, 0.22, ndl);
+            vec3 litDay = dayCol * (max(ndl, 0.0) * 1.28 + 0.08) * cloudShadow;
 
             vec3 H = normalize(L + V);
-            float spec = pow(max(dot(N, H), 0.0), 54.0) * oceanMask * smoothstep(0.0, 0.25, ndl) * cloudShadow;
-            litDay += vec3(1.0, 0.94, 0.84) * spec * 0.78;
+            float spec = pow(max(dot(N, H), 0.0), 50.0) * oceanMask * smoothstep(0.0, 0.25, ndl) * cloudShadow;
+            litDay += vec3(1.0, 0.94, 0.84) * spec * 0.82;
 
-            float twilight = exp(-pow((ndl + 0.02) / 0.10, 2.0));
-            vec3 twilightGlow = vec3(1.0, 0.38, 0.10) * twilight * 0.30;
-            vec3 litNight = dayCol * 0.036 + nightCol * 1.85;
+            float twilight = exp(-pow((ndl + 0.02) / 0.11, 2.0));
+            vec3 twilightGlow = vec3(1.0, 0.42, 0.12) * twilight * 0.32;
+            vec3 litNight = dayCol * 0.065 + nightCol * 1.95;
 
-            float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.5);
-            vec3 atmoRim = mix(vec3(0.14, 0.38, 0.88), vec3(0.42, 0.78, 1.0), dayFactor) * fresnel * (0.20 + 0.68 * dayFactor);
+            float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.3);
+            vec3 atmoRim = mix(vec3(0.16, 0.42, 0.92), vec3(0.46, 0.82, 1.0), dayFactor) * fresnel * (0.24 + 0.72 * dayFactor);
             gl_FragColor = vec4(mix(litNight, litDay, dayFactor) + twilightGlow + atmoRim, 1.0);
           }
         `
@@ -962,7 +1048,7 @@
               float ndl = dot(normalize(vWorldNormal), normalize(uSunDir));
               float dayF = smoothstep(-0.16, 0.25, ndl);
               float sunset = exp(-pow((ndl + 0.02) / 0.12, 2.0));
-              vec3 col = mix(vec3(0.04, 0.06, 0.11), vec3(1.0, 0.99, 0.97), dayF) + vec3(1.0, 0.48, 0.18) * sunset * 0.42;
+              vec3 col = mix(vec3(0.06, 0.09, 0.16), vec3(1.0, 0.99, 0.97), dayF) + vec3(1.0, 0.50, 0.20) * sunset * 0.44;
               gl_FragColor = vec4(col, c.a * (0.38 + 0.56 * dayF));
             }
           `,
@@ -972,7 +1058,7 @@
       }
 
       const rE = earthPlanet.mesh.geometry?.parameters?.radius || 2.45;
-      const atmo = buildPhysicalAtmoShell(rE * 1.115, 0x4ca6ff, 0xff6b2b, 3.2, 0.95);
+      const atmo = buildPhysicalAtmoShell(rE * 1.115, 0x4ca6ff, 0xff6b2b, 3.2, 0.96);
       earthPlanet.group.add(atmo.mesh);
       physicalEarthAtmoMat = atmo.mat;
 
@@ -995,7 +1081,7 @@
       earthPlanet.mesh.add(new THREE.Mesh(new THREE.SphereGeometry(rE * 1.042, 30, 30), earthAuroraMat));
     }
 
-    // ---- E. Sharp Mobile Planet Textures + Saturn Ring Shadow Shader ----
+    // ---- E. Sharp Mobile Planet Textures + Saturn Ring Shadow ----
     function makeMarsTex() {
       const w = 512, h = 256;
       const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -1006,10 +1092,10 @@
         for (let x = 0; x < w; x++) {
           const u = x / w;
           const hVal = fbm(u, v, 6, 3, 4, 441) * 0.72 + fbm(u, v, 20, 10, 3, 449) * 0.28;
-          let R = mix(122, 224, hVal), G = mix(52, 118, hVal), B = mix(32, 72, hVal);
+          let R = mix(132, 232, hVal), G = mix(58, 126, hVal), B = mix(36, 76, hVal);
           const canyon = Math.exp(-Math.pow((v - 0.54) / 0.025, 2)) * Math.exp(-Math.pow((u - 0.36) / 0.11, 2));
-          R = mix(R, 70, canyon * 0.72); G = mix(G, 30, canyon * 0.72); B = mix(B, 22, canyon * 0.72);
-          if (lat > 0.87) { R = 240; G = 234; B = 228; }
+          R = mix(R, 76, canyon * 0.72); G = mix(G, 34, canyon * 0.72); B = mix(B, 24, canyon * 0.72);
+          if (lat > 0.87) { R = 242; G = 236; B = 230; }
           const idx = (y * w + x) * 4;
           img.data[idx] = clampByte(R); img.data[idx + 1] = clampByte(G); img.data[idx + 2] = clampByte(B); img.data[idx + 3] = 255;
         }
@@ -1025,8 +1111,8 @@
       const ctx = c.getContext('2d');
       const img = ctx.createImageData(w, h);
       const pal = [
-        [102, 94, 88], [184, 168, 148], [238, 222, 198], [172, 108, 66],
-        [246, 234, 214], [178, 102, 58], [234, 216, 188], [152, 124, 98], [218, 200, 174], [112, 102, 94]
+        [118, 108, 100], [198, 180, 158], [244, 230, 206], [186, 118, 72],
+        [250, 240, 222], [192, 112, 64], [240, 222, 194], [166, 134, 106], [226, 208, 182], [126, 114, 104]
       ];
       const nCol = pal.length - 1;
       for (let y = 0; y < h; y++) {
@@ -1041,7 +1127,7 @@
           const d = Math.hypot(dx / 0.052, (v - 0.625) * 2.25 / 0.068);
           if (d < 1.38) {
             const s = clamp01(1.0 - d / 1.38), kSpot = s * s;
-            R = mix(R, 216, kSpot); G = mix(G, 82, kSpot); B = mix(B, 46, kSpot);
+            R = mix(R, 224, kSpot); G = mix(G, 88, kSpot); B = mix(B, 48, kSpot);
           }
           const idx = (y * w + x) * 4;
           img.data[idx] = clampByte(R); img.data[idx + 1] = clampByte(G); img.data[idx + 2] = clampByte(B); img.data[idx + 3] = 255;
@@ -1061,7 +1147,7 @@
         const v = y / h;
         for (let x = 0; x < w; x++) {
           const u = x / w, n = fbm(u, v, 6, 3, 3, 909);
-          let R = mix(118, 210, n), G = mix(94, 186, n), B = mix(82, 166, n);
+          let R = mix(124, 214, n), G = mix(100, 190, n), B = mix(86, 170, n);
           let dx = u - 0.54; if (dx > 0.5) dx -= 1;
           const hMask = clamp01(1.0 - Math.hypot(dx / 0.085, (v - 0.52) * 1.9 / 0.14));
           if (hMask > 0) { const k = smoothstep(hMask); R = mix(R, 244, k * 0.88); G = mix(G, 236, k * 0.88); B = mix(B, 226, k * 0.88); }
@@ -1108,10 +1194,10 @@
             float shadow = 1.0;
             if (proj < 0.0) {
               vec3 perp = rel - toSun * proj;
-              shadow = mix(0.12, 1.0, smoothstep(uPlanetRadius * 0.94, uPlanetRadius * 1.06, length(perp)));
+              shadow = mix(0.14, 1.0, smoothstep(uPlanetRadius * 0.94, uPlanetRadius * 1.06, length(perp)));
             }
             float microBand = 0.89 + 0.11 * sin(vUv.x * 200.0);
-            gl_FragColor = vec4(tex.rgb * microBand * shadow * 1.12, tex.a * 0.96);
+            gl_FragColor = vec4(tex.rgb * microBand * shadow * 1.15, tex.a * 0.96);
           }
         `,
         side: THREE.DoubleSide, transparent: true, depthWrite: false
@@ -1249,7 +1335,7 @@
       mwSpiral.add(mwDiskPlane);
     }
 
-    // ---- G. Portrait-Perfect Solar System Framing (ZERO Clipping on Phone Screens!) ----
+    // ---- G. Portrait-Perfect Solar System Framing ----
     const HERO_PLANETS = {
       Mercury: { dist: 15.5, angle: 2.35, incl: 0.05,  scale: 1.08, speedMult: 0.22, label: 'Mercury' },
       Venus:   { dist: 23.5, angle: 4.10, incl: -0.03, scale: 1.08, speedMult: 0.22, label: 'Venus' },
@@ -1310,16 +1396,16 @@
       if (name === 'Earth') upgradePhotorealisticEarth(p);
       if (name === 'Mars' && p.mesh?.material) {
         p.mesh.material.map = makeMarsTex();
-        p.mesh.material.roughness = 0.90;
+        p.mesh.material.roughness = 0.86;
         p.mesh.material.needsUpdate = true;
         p.group.children.forEach((ch) => { if (ch.isMesh && ch !== p.mesh && ch.material?.isShaderMaterial) ch.visible = false; });
-        const mAtmo = buildPhysicalAtmoShell(1.75 * 1.095, 0xff9a68, 0xe85a2a, 3.0, 0.72);
+        const mAtmo = buildPhysicalAtmoShell(1.75 * 1.095, 0xff9a68, 0xe85a2a, 3.0, 0.74);
         p.group.add(mAtmo.mesh);
         marsAtmoMat = mAtmo.mat;
       }
       if (name === 'Jupiter' && p.mesh?.material) {
         p.mesh.material.map = makeJupiterTex();
-        p.mesh.material.roughness = 0.72;
+        p.mesh.material.roughness = 0.66;
         p.mesh.material.needsUpdate = true;
         p.mesh.scale.set(1.0, 0.94, 1.0);
         [
@@ -1327,7 +1413,7 @@
           { r: 0.78, col: 0xb9aea0, pos: [-10.0, -0.3, 2.6], spd: 0.015 }
         ].forEach((m) => {
           const piv = new THREE.Group();
-          const mm = new THREE.Mesh(new THREE.SphereGeometry(m.r, 14, 14), new THREE.MeshStandardMaterial({ color: m.col, roughness: 0.88 }));
+          const mm = new THREE.Mesh(new THREE.SphereGeometry(m.r, 14, 14), new THREE.MeshStandardMaterial({ color: m.col, roughness: 0.84 }));
           mm.position.set(...m.pos); piv.add(mm); p.group.add(piv); p.pivots.push({ grp: piv, spd: m.spd });
         });
       }
@@ -1368,7 +1454,6 @@
       sunLbl.yOffset = 14.5;
     }
 
-    // Rocky Asteroid Belt + Pluto + Kuiper Belt
     if (GX.asteroidBelt) GX.asteroidBelt.visible = false;
     const rockyBelt = (() => {
       const r = rng(4242);
@@ -1395,7 +1480,7 @@
     const plutoDist = 102.0, plutoAngle = 4.78, plutoIncl = 0.07;
     plutoGroup.rotation.z = 2.08;
     plutoGroup.position.set(Math.cos(plutoAngle) * plutoDist, Math.sin(plutoAngle) * Math.sin(plutoIncl) * plutoDist, Math.sin(plutoAngle) * plutoDist);
-    const plutoMesh = new THREE.Mesh(new THREE.SphereGeometry(1.45, 28, 28), new THREE.MeshStandardMaterial({ map: makePlutoTex(), roughness: 0.88 }));
+    const plutoMesh = new THREE.Mesh(new THREE.SphereGeometry(1.45, 28, 28), new THREE.MeshStandardMaterial({ map: makePlutoTex(), roughness: 0.86 }));
     plutoGroup.add(plutoMesh);
     solarGroup.add(plutoGroup);
     addCrispOrbit(plutoDist, plutoIncl, 0x94a3b8, 0.16);
@@ -1417,17 +1502,17 @@
       }
     });
 
-    // Corner Distant Spiral Galaxies framed specifically for portrait & landscape phones
+    // Distant Spiral Galaxies placed strictly in clean deep-sky corners (NEVER overlapping the Sun!)
     const bgGalaxies = [
-      { name: 'Andromeda (M31)', pos: [52, 48, -145],  size: [54, 24], rot: [0.32, -0.18, -0.45], tex: texAndro, target: GX.androHit },
-      { name: 'Pinwheel (M101)', pos: [-50, 52, -145], size: [34, 34], rot: [0.18, 0.14, 0.22],   tex: texPinwh, target: GX.m33Hit },
-      { name: 'Whirlpool (M51)', pos: [-44, -40, 82],  size: [36, 30], rot: [0.22, -0.18, 0.38],  tex: texWhirl, target: GX.m51Hit },
-      { name: 'Sombrero (M104)', pos: [44, -40, 82],   size: [40, 16], rot: [0.12, 0.10, 0.24],   tex: texSomb,  target: GX.m104Hit }
+      { name: 'Andromeda (M31)', pos: [56, 58, -165],  size: [52, 22], rot: [0.32, -0.18, -0.45], tex: texAndro, target: GX.androHit },
+      { name: 'Pinwheel (M101)', pos: [-54, 62, -165], size: [34, 34], rot: [0.18, 0.14, 0.22],   tex: texPinwh, target: GX.m33Hit },
+      { name: 'Whirlpool (M51)', pos: [-68, -28, -155], size: [34, 28], rot: [0.22, -0.18, 0.38], tex: texWhirl, target: GX.m51Hit },
+      { name: 'Sombrero (M104)', pos: [68, -26, -155],  size: [38, 16], rot: [0.12, 0.10, 0.24],  tex: texSomb,  target: GX.m104Hit }
     ];
     bgGalaxies.forEach((bg) => {
       const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(bg.size[0], bg.size[1]),
-        new THREE.MeshBasicMaterial({ map: bg.tex, transparent: true, opacity: 0.90, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+        new THREE.MeshBasicMaterial({ map: bg.tex, transparent: true, opacity: 0.88, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
       );
       mesh.position.set(...bg.pos);
       mesh.rotation.set(...bg.rot);
@@ -1437,7 +1522,7 @@
         el.type = 'button'; el.className = 'space-label gal'; el.textContent = bg.name;
         el.addEventListener('click', (e) => { e.stopPropagation(); GX.selectObject(bg.target); });
         labelsLayer.appendChild(el);
-        labelItems.push({ el, obj: mesh, zone: 'solar', yOffset: bg.size[1] * 0.45 });
+        labelItems.push({ el, obj: mesh, zone: 'solar', isBgGal: true, yOffset: bg.size[1] * 0.45 });
       }
     });
 
@@ -1454,16 +1539,11 @@
       grp.add(disk);
     });
 
-    // ---- H. Portrait-Adaptive Camera + Mobile Dark-Glass Bottom Dock & Quick-Target Strip ----
+    // ---- H. Portrait-Adaptive Camera + Unified Cohesive Mobile Bottom Console ----
     const SOLAR_TARGET = new THREE.Vector3(0, -4, 0);
     function computeHeroCam() {
       const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-      if (aspect < 0.85) {
-        // Portrait Phone: 35-deg elevated hero view so ALL 8 planets + Saturn rings + Pluto fit inside the phone width!
-        return new THREE.Vector3(0, 165, 236);
-      }
-      // Landscape Phone / Tablet
-      return new THREE.Vector3(0, 68, 178);
+      return aspect < 0.85 ? new THREE.Vector3(0, 165, 236) : new THREE.Vector3(0, 68, 178);
     }
 
     GX.SOLAR_HOME.copy(computeHeroCam());
@@ -1477,18 +1557,6 @@
       heroFly = { cam: camVec.clone(), tgt: tgtVec.clone() };
     }
     controls.addEventListener('start', () => { heroFly = null; });
-
-    ['btnSolar', 'btnResetView'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.addEventListener('click', () => {
-        setTimeout(() => {
-          if (GX.getState().activeZone === 'solar' && !GX.getState().trackedObj) {
-            flyToPose(computeHeroCam(), SOLAR_TARGET);
-          }
-        }, 20);
-      });
-    });
 
     // Compact Top Live Telemetry Pill
     const telPill = document.createElement('div');
@@ -1521,6 +1589,7 @@
       });
     }
     function openCmd() {
+      toolsSheet.classList.remove('open');
       cmdOverlay.classList.add('open'); cmdInput.value = ''; renderCmdList();
       setTimeout(() => cmdInput.focus(), 20);
     }
@@ -1531,10 +1600,57 @@
     const exitCinemaBtn = document.createElement('button');
     exitCinemaBtn.id = 'gx-cinema-exit'; exitCinemaBtn.type = 'button'; exitCinemaBtn.textContent = '✕ Exit Cinema';
     document.body.appendChild(exitCinemaBtn);
-    const toggleCinema = () => document.body.classList.toggle('gx-cinema-mode');
+    const toggleCinema = () => {
+      toolsSheet.classList.remove('open');
+      document.body.classList.toggle('gx-cinema-mode');
+    };
     exitCinemaBtn.addEventListener('click', toggleCinema);
 
-    // Sleek Mobile Dark-Glass Bottom Navigation Dock + Quick Target Chips
+    // Sleek Slide-Up Tools Sheet (houses Grid, Quality, Constellations, Size Compare, Fullscreen, Cinema)
+    const toolsSheet = document.createElement('aside');
+    toolsSheet.id = 'gx-mob-tools';
+    toolsSheet.innerHTML = `
+      <div class="gx-tools-head">
+        <span>Space View Tools &amp; Graphics</span>
+        <button id="gxToolsClose" class="gx-tools-close" type="button" aria-label="Close tools">&times;</button>
+      </div>
+      <div class="gx-tools-grid">
+        <button id="gxToolQuality" class="gx-tool-chip active" type="button">Graphics: Smooth 60</button>
+        <button id="gxToolGrid" class="gx-tool-chip" type="button">Gravity Grid</button>
+        <button id="gxToolConst" class="gx-tool-chip" type="button">Constellations</button>
+        <button id="gxToolCompare" class="gx-tool-chip" type="button">Size Comparator</button>
+        <button id="gxToolFullscreen" class="gx-tool-chip" type="button">Fullscreen</button>
+        <button id="gxToolCinema" class="gx-tool-chip" type="button">Cinema Mode</button>
+      </div>
+    `;
+    document.body.appendChild(toolsSheet);
+
+    toolsSheet.querySelector('#gxToolsClose').addEventListener('click', () => toolsSheet.classList.remove('open'));
+    const toolQualBtn = toolsSheet.querySelector('#gxToolQuality');
+    toolQualBtn.addEventListener('click', () => {
+      if (typeof GX.cycleQuality === 'function') {
+        const lbl = GX.cycleQuality();
+        toolQualBtn.textContent = `Graphics: ${lbl}`;
+      }
+    });
+    toolsSheet.querySelector('#gxToolGrid').addEventListener('click', (e) => {
+      if (typeof GX.toggleGrid === 'function') e.currentTarget.classList.toggle('active', GX.toggleGrid());
+    });
+    toolsSheet.querySelector('#gxToolConst').addEventListener('click', (e) => {
+      if (typeof GX.toggleConstellations === 'function') e.currentTarget.classList.toggle('active', GX.toggleConstellations());
+    });
+    toolsSheet.querySelector('#gxToolCompare').addEventListener('click', () => {
+      toolsSheet.classList.remove('open');
+      if (typeof GX.openSizeComparator === 'function') GX.openSizeComparator();
+    });
+    toolsSheet.querySelector('#gxToolFullscreen').addEventListener('click', () => {
+      toolsSheet.classList.remove('open');
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    });
+    toolsSheet.querySelector('#gxToolCinema').addEventListener('click', toggleCinema);
+
+    // Unified 2-Row Cohesive Dark-Glass Bottom Console with Matching Custom SVG Icons!
     const earthRef = planets.find((p) => p.mesh?.userData?.name === 'Earth');
     const marsRef  = planets.find((p) => p.mesh?.userData?.name === 'Mars');
     const venusRef = planets.find((p) => p.mesh?.userData?.name === 'Venus');
@@ -1546,37 +1662,70 @@
     dockWrap.innerHTML = `
       <div class="gx-mob-strip">
         <button class="gx-mob-chip active" type="button" data-q="overview">Overview</button>
-        <button class="gx-mob-chip" type="button" data-q="earth">🌍 Earth</button>
-        <button class="gx-mob-chip" type="button" data-q="saturn">🪐 Saturn</button>
-        <button class="gx-mob-chip" type="button" data-q="sgr">🕳 Sgr A* BH</button>
-        <button class="gx-mob-chip" type="button" data-q="m87">🕳 M87* BH</button>
-        <button class="gx-mob-chip" type="button" data-q="andro">🌌 Andromeda</button>
-        <button class="gx-mob-chip" type="button" data-q="orbit">🎥 Orbit</button>
-        <button class="gx-mob-chip" type="button" data-q="jump">🔍 Search</button>
-        <button class="gx-mob-chip" type="button" data-q="cinema">🎬 Cinema</button>
+        <button class="gx-mob-chip" type="button" data-q="earth">Earth</button>
+        <button class="gx-mob-chip" type="button" data-q="saturn">Saturn</button>
+        <button class="gx-mob-chip" type="button" data-q="sgr">Sgr A*</button>
+        <button class="gx-mob-chip" type="button" data-q="andro">Andromeda</button>
+        <button class="gx-mob-chip" type="button" data-q="time">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+          Time
+        </button>
+        <button class="gx-mob-chip" type="button" data-q="orbit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          Orbit
+        </button>
+        <button class="gx-mob-chip" type="button" data-q="jump">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+          Search
+        </button>
+        <button class="gx-mob-chip" type="button" data-q="tools">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2"/></svg>
+          Tools
+        </button>
       </div>
       <div class="gx-mob-dock">
-        <button class="gx-dock-tab active" type="button" data-zone="solar"><span class="ico">🪐</span><span>Solar</span></button>
-        <button class="gx-dock-tab" type="button" data-zone="galaxy"><span class="ico">🌀</span><span>Milky Way</span></button>
-        <button class="gx-dock-tab" type="button" data-zone="bh"><span class="ico">🕳️</span><span>Black Hole</span></button>
-        <button class="gx-dock-tab" type="button" data-zone="universe"><span class="ico">🌌</span><span>Galaxies</span></button>
-        <a class="gx-dock-tab earth-tab" href="./earth.html"><span class="ico">🌍</span><span>Live Earth</span></a>
+        <button class="gx-dock-tab active" type="button" data-zone="solar">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.8"/><ellipse cx="12" cy="12" rx="10" ry="3.6" transform="rotate(-24 12 12)"/></svg>
+          <span>Solar</span>
+        </button>
+        <button class="gx-dock-tab" type="button" data-zone="galaxy">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M12 10c2.2-4.2 7.5-4 8.5 0.5-1 5.5-7 8.5-12.5 5.5"/><path d="M12 14c-2.2 4.2-7.5 4-8.5-0.5 1-5.5 7-8.5 12.5-5.5"/></svg>
+          <span>Milky Way</span>
+        </button>
+        <button class="gx-dock-tab" type="button" data-zone="bh">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="currentColor" fill-opacity="0.2"/><ellipse cx="12" cy="12" rx="10.2" ry="3.2"/><path d="M7.5 9.2a5.2 5.2 0 0 1 9 0"/></svg>
+          <span>Black Hole</span>
+        </button>
+        <button class="gx-dock-tab" type="button" data-zone="universe">
+          <svg viewBox="0 0 24 24"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/><circle cx="18.5" cy="5.5" r="1.2"/><circle cx="5.5" cy="18.5" r="1.2"/></svg>
+          <span>Galaxies</span>
+        </button>
+        <a class="gx-dock-tab earth-tab" href="./earth.html">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/><path d="M5 7.5h14"/><path d="M5 16.5h14"/></svg>
+          <span>Live Earth</span>
+        </a>
       </div>
     `;
     document.body.appendChild(dockWrap);
 
     const dockTabs = dockWrap.querySelectorAll('.gx-dock-tab[data-zone]');
     function syncDockHighlight(z) {
-      dockTabs.forEach((t) => {
-        const tz = t.dataset.zone;
-        t.classList.toggle('active', tz === z);
-      });
+      dockTabs.forEach((t) => t.classList.toggle('active', t.dataset.zone === z));
     }
 
     dockWrap.querySelector('.gx-mob-strip').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-q]');
       if (!b) return;
       const q = b.dataset.q;
+
+      if (q === 'time') {
+        toolsSheet.classList.remove('open');
+        if (typeof GX.toggleTimeBar === 'function') {
+          const isOpen = GX.toggleTimeBar();
+          b.classList.toggle('active', isOpen);
+        }
+        return;
+      }
       if (q === 'orbit') {
         autoCruise = !autoCruise;
         controls.autoRotate = autoCruise;
@@ -1585,22 +1734,38 @@
         return;
       }
       if (q === 'jump') { openCmd(); return; }
-      if (q === 'cinema') { toggleCinema(); return; }
+      if (q === 'tools') {
+        if (typeof GX.toggleTimeBar === 'function') {
+          GX.toggleTimeBar(false);
+          dockWrap.querySelector('button[data-q="time"]')?.classList.remove('active');
+        }
+        if (typeof GX.getQualityLabel === 'function') {
+          toolQualBtn.textContent = `Graphics: ${GX.getQualityLabel()}`;
+        }
+        const open = toolsSheet.classList.toggle('open');
+        b.classList.toggle('active', open);
+        return;
+      }
 
-      dockWrap.querySelectorAll('.gx-mob-chip:not([data-q="orbit"])').forEach((x) => x.classList.remove('active'));
+      toolsSheet.classList.remove('open');
+      dockWrap.querySelectorAll('.gx-mob-chip').forEach((x) => {
+        if (!['time', 'orbit', 'tools'].includes(x.dataset.q)) x.classList.remove('active');
+      });
       b.classList.add('active');
+
       if (q === 'overview') {
+        syncDockHighlight('solar');
         GX.setZone('solar', computeHeroCam());
         flyToPose(computeHeroCam(), SOLAR_TARGET);
       } else if (q === 'earth' && earthRef) GX.selectObject(earthRef.mesh);
       else if (q === 'saturn' && saturnPlanetRef) GX.selectObject(saturnPlanetRef.mesh);
-      else if (q === 'sgr' && GX.sgrHit) GX.selectObject(GX.sgrHit);
-      else if (q === 'm87' && GX.m87Hit) GX.selectObject(GX.m87Hit);
-      else if (q === 'andro' && GX.androHit) GX.selectObject(GX.androHit);
+      else if (q === 'sgr' && GX.sgrHit) { syncDockHighlight('bh'); GX.selectObject(GX.sgrHit); }
+      else if (q === 'andro' && GX.androHit) { syncDockHighlight('universe'); GX.selectObject(GX.androHit); }
     });
 
     dockTabs.forEach((tab) => {
       tab.addEventListener('click', () => {
+        toolsSheet.classList.remove('open');
         const z = tab.dataset.zone;
         syncDockHighlight(z);
         if (z === 'solar') {
@@ -1619,13 +1784,24 @@
       });
     });
 
-    // ---- I. Smart Mobile Label Declutter ----
+    // Sweep away any legacy ghost bottom buttons after initial DOM settle
+    setTimeout(hideLegacyBottomGhosts, 120);
+    setTimeout(hideLegacyBottomGhosts, 800);
+
+    // ---- I. Smart Mobile Label Declutter (Keeps Distant Galaxy Labels OFF the Sun!) ----
+    const sunProj = new THREE.Vector3();
     function declutterLabels() {
       const state = GX.getState();
       if (!state.labelsOn || state.activeZone !== 'solar') return;
       const camDist = camera.position.length();
       const showMicro = camDist < 85 || Boolean(state.trackedObj);
       const visibleRects = [];
+
+      // Project Sun screen coordinates so background galaxies never paste text over the Sun
+      sunProj.set(0, 0, 0).project(camera);
+      const sunX = (sunProj.x * 0.5 + 0.5) * window.innerWidth;
+      const sunY = (-sunProj.y * 0.5 + 0.5) * window.innerHeight;
+      const maxLabelY = window.innerHeight - 135;
 
       for (let i = 0; i < labelItems.length; i++) {
         const item = labelItems[i];
@@ -1639,6 +1815,13 @@
         const x = parseFloat(el.style.left);
         let y = parseFloat(el.style.top);
         if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+
+        // Hide labels drifting behind the bottom dock or distant galaxy labels crossing the Sun disc
+        if (y > maxLabelY) { el.style.display = 'none'; continue; }
+        if (item.isBgGal && Math.hypot(x - sunX, y - sunY) < 95) {
+          el.style.display = 'none';
+          continue;
+        }
 
         const halfW = Math.max(30, txt.length * 3.1 + 8);
         const boxH = 20;
@@ -1675,7 +1858,7 @@
       starfieldMat.uniforms.uPixelRatio.value = renderer.getPixelRatio();
       if (mwShaderMat) mwShaderMat.uniforms.uPixelRatio.value = renderer.getPixelRatio();
 
-      const pulse = 84 + Math.sin(now * 0.0016) * 3.0;
+      const pulse = 82 + Math.sin(now * 0.0016) * 3.0;
       sunBigHalo.scale.set(pulse, pulse, 1);
       sunStreak.material.opacity = 0.32 + Math.sin(now * 0.0022) * 0.05;
 
@@ -1750,6 +1933,7 @@
 
     window.addEventListener('resize', () => {
       GX.SOLAR_HOME.copy(computeHeroCam());
+      hideLegacyBottomGhosts();
     });
   });
 })();

@@ -32,7 +32,7 @@ waitGX().then(async (GX) => {
   const { THREE, scene, camera, renderer, solarGroup, galaxyGroup, sunMesh, planets, sgrA, cygBH, m87BH, tonBH } = GX;
   const isPhone = window.innerWidth < 860 || (navigator.maxTouchPoints || 0) > 0;
 
-  // ---- 1. Optional Calibrated HDR Bloom (defaults OFF on phones for locked 60 FPS; 1-tap toggle in sky-live.js) ----
+  // ---- 1. Optional Calibrated HDR Bloom (OFF by default on phones for locked 60 FPS) ----
   let composer = null, bloomPass = null, bloomEnabled = !isPhone;
   const pp = await loadPostProcessing();
   if (pp) {
@@ -69,7 +69,7 @@ waitGX().then(async (GX) => {
     if (bloomPass) bloomPass.resolution.set(window.innerWidth, window.innerHeight);
   });
 
-  // ---- 2. Mobile-Optimized SDO Boiling 3D Solar Photosphere + Chromosphere Rim ----
+  // ---- 2. Refined NASA SDO Boiling 3D Solar Photosphere (Radiant Golden Plasma, Delicate Active Regions) ----
   const sunPhotosphereMat = new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 } },
     vertexShader: `
@@ -121,26 +121,26 @@ waitGX().then(async (GX) => {
         vec3 N = normalize(vWorldNormal);
         float ndv = clamp(dot(N, V), 0.0, 1.0);
 
-        vec3 p = vPos * 4.4 + vec3(uTime * 0.055, -uTime * 0.032, uTime * 0.044);
-        float warp = fbm3(p * 1.15 - uTime * 0.04);
-        float gran = fbm3(p * 2.3 + vec3(warp * 1.7));
-        float fine = noise3(vPos * 24.0 + vec3(uTime * 0.15, -uTime * 0.10, 0.0));
+        vec3 p = vPos * 5.2 + vec3(uTime * 0.05, -uTime * 0.03, uTime * 0.04);
+        float warp = fbm3(p * 1.1 - uTime * 0.035);
+        float gran = fbm3(p * 2.4 + vec3(warp * 1.55));
+        float fine = noise3(vPos * 28.0 + vec3(uTime * 0.14, -uTime * 0.10, 0.0));
 
-        float spotField = fbm3(vPos * 3.1 + vec3(0.0, uTime * 0.014, 0.0));
-        float latBand = exp(-pow((abs(vPos.y) - 0.28) / 0.24, 2.0));
-        float umbra = smoothstep(0.24, 0.15, spotField) * latBand;
-        float penumbra = smoothstep(0.30, 0.22, spotField) * latBand;
-        float faculae = smoothstep(0.68, 0.84, gran) * 0.45;
+        // Realistic tiny solar active regions (no huge black blotches!)
+        float spotField = fbm3(vPos * 5.6 + vec3(0.0, uTime * 0.012, 0.0));
+        float latBand = exp(-pow((abs(vPos.y) - 0.26) / 0.20, 2.0));
+        float umbra = smoothstep(0.16, 0.10, spotField) * latBand;
+        float faculae = smoothstep(0.62, 0.82, gran) * 0.42;
 
-        float heat = clamp(gran * 0.78 + fine * 0.22 + faculae - penumbra * 0.46 - umbra * 0.50, 0.0, 1.15);
-        vec3 col = mix(vec3(0.22, 0.04, 0.005), vec3(0.96, 0.26, 0.02), smoothstep(0.0, 0.28, heat));
-        col = mix(col, vec3(1.00, 0.64, 0.10), smoothstep(0.25, 0.56, heat));
-        col = mix(col, vec3(1.00, 0.94, 0.64), smoothstep(0.54, 0.84, heat));
-        col = mix(col, vec3(1.18, 1.12, 0.92), smoothstep(0.84, 1.12, heat));
+        float heat = clamp(0.28 + gran * 0.64 + fine * 0.16 + faculae - umbra * 0.36, 0.14, 1.16);
+        vec3 col = mix(vec3(0.62, 0.14, 0.01), vec3(0.98, 0.42, 0.04), smoothstep(0.14, 0.42, heat));
+        col = mix(col, vec3(1.00, 0.76, 0.18), smoothstep(0.38, 0.68, heat));
+        col = mix(col, vec3(1.00, 0.96, 0.72), smoothstep(0.66, 0.92, heat));
+        col = mix(col, vec3(1.16, 1.12, 0.96), smoothstep(0.92, 1.16, heat));
 
-        float limbDark = mix(0.58, 1.08, pow(ndv, 0.52));
-        float rimGlow = pow(1.0 - ndv, 3.0);
-        col = col * limbDark + vec3(1.25, 0.50, 0.09) * rimGlow * 0.95;
+        float limbDark = mix(0.66, 1.08, pow(ndv, 0.48));
+        float rimGlow = pow(1.0 - ndv, 2.8);
+        col = col * limbDark + vec3(1.25, 0.56, 0.10) * rimGlow * 0.92;
 
         gl_FragColor = vec4(col, 1.0);
       }
@@ -166,9 +166,9 @@ waitGX().then(async (GX) => {
         void main() {
           vec3 V = normalize(cameraPosition - vWorldPos);
           float rim = pow(1.0 - clamp(dot(normalize(vN), V), 0.0, 1.0), 3.0);
-          float flare = 0.68 + 0.32 * sin(vPos.x * 11.0 + uTime * 1.4) * cos(vPos.y * 9.0 - uTime * 1.1);
-          vec3 col = mix(vec3(1.0, 0.38, 0.05), vec3(1.0, 0.88, 0.44), rim);
-          gl_FragColor = vec4(col * flare * 1.35, rim * 0.72);
+          float flare = 0.72 + 0.28 * sin(vPos.x * 11.0 + uTime * 1.4) * cos(vPos.y * 9.0 - uTime * 1.1);
+          vec3 col = mix(vec3(1.0, 0.42, 0.06), vec3(1.0, 0.90, 0.48), rim);
+          gl_FragColor = vec4(col * flare * 1.32, rim * 0.70);
         }
       `,
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
@@ -177,7 +177,7 @@ waitGX().then(async (GX) => {
     GX._sunRimMat = sunRimMat;
   }
 
-  // ---- 3. MOBILE-TUNED 44-STEP RAY-TRACED GARGANTUA BLACK HOLES (60 FPS on Phones!) ----
+  // ---- 3. MOBILE-TUNED 44-STEP RAY-TRACED GARGANTUA BLACK HOLES ----
   const raytracedBHs = [];
 
   function upgradeBlackHoleMobile(bhGroup, { scale, boundMult = 6.2, hotCol, midCol, coolCol, spinSpeed = 1.6 }) {
@@ -334,66 +334,58 @@ waitGX().then(async (GX) => {
   upgradeBlackHoleMobile(m87BH, { scale: 14.5, hotCol: 0xfff1c2, midCol: 0xff821c, coolCol: 0xa62106, spinSpeed: 1.3 });
   upgradeBlackHoleMobile(tonBH, { scale: 26.5, hotCol: 0xffffff, midCol: 0x60a5fa, coolCol: 0x9333ea, spinSpeed: 1.1 });
 
-  // ---- 4. Toggleable 3D Spacetime Gravity Grid ----
-  const topControls = document.querySelector(".controls");
-  if (topControls && !document.getElementById("btnGrid")) {
-    const btn = document.createElement("button");
-    btn.id = "btnGrid"; btn.type = "button"; btn.className = "btn";
-    btn.title = "Toggle 3D Spacetime Gravity Grid"; btn.textContent = "🕸 Grid";
-    topControls.appendChild(btn);
+  // ---- 4. 3D Spacetime Gravity Grid (toggleable via GX.toggleGrid() from Tools Sheet) ----
+  const solarGridGeo = new THREE.PlaneGeometry(250, 250, 32, 32);
+  solarGridGeo.rotateX(-Math.PI / 2);
+  const solarGrid = new THREE.Mesh(
+    solarGridGeo,
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.22 })
+  );
+  solarGrid.position.y = -13; solarGrid.visible = false;
+  solarGroup.add(solarGrid);
 
-    const solarGridGeo = new THREE.PlaneGeometry(250, 250, 32, 32);
-    solarGridGeo.rotateX(-Math.PI / 2);
-    const solarGrid = new THREE.Mesh(
-      solarGridGeo,
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.22 })
-    );
-    solarGrid.position.y = -13; solarGrid.visible = false;
-    solarGroup.add(solarGrid);
-
-    const galGridGeo = new THREE.PlaneGeometry(2200, 2200, 30, 30);
-    galGridGeo.rotateX(-Math.PI / 2);
-    const ggPos = galGridGeo.attributes.position;
-    for (let i = 0; i < ggPos.count; i++) {
-      const x = ggPos.getX(i), z = ggPos.getZ(i);
-      ggPos.setY(i, -260 / (1 + Math.pow(Math.hypot(x, z) / 160, 1.35)));
-    }
-    const galGrid = new THREE.Mesh(
-      galGridGeo,
-      new THREE.MeshBasicMaterial({ color: 0xf59e0b, wireframe: true, transparent: true, opacity: 0.20 })
-    );
-    galGrid.position.y = -45; galGrid.visible = false;
-    galaxyGroup.add(galGrid);
-
-    let gridOn = false;
-    btn.addEventListener("click", () => {
-      gridOn = !gridOn;
-      solarGrid.visible = gridOn;
-      galGrid.visible = gridOn;
-      btn.classList.toggle("btn-primary", gridOn);
-    });
-
-    const pWorld = new THREE.Vector3();
-    const sPos = solarGridGeo.attributes.position;
-    GX.hooks.push(() => {
-      if (gridOn && GX.getState().activeZone === "solar") {
-        const pList = planets.map((p) => {
-          p.group.getWorldPosition(pWorld);
-          return [pWorld.x, pWorld.z, (p.mesh.geometry?.parameters?.radius || 2) * 1.35];
-        });
-        for (let i = 0; i < sPos.count; i++) {
-          const x = sPos.getX(i), z = sPos.getZ(i);
-          let y = -30 / (1 + Math.pow(Math.hypot(x, z) / 14, 1.4));
-          for (let k = 0; k < pList.length; k++) {
-            const d = Math.hypot(x - pList[k][0], z - pList[k][1]);
-            if (d < 20) y -= (pList[k][2] * 1.1) / (1 + (d * d) / 14);
-          }
-          sPos.setY(i, y);
-        }
-        sPos.needsUpdate = true;
-      }
-    });
+  const galGridGeo = new THREE.PlaneGeometry(2200, 2200, 30, 30);
+  galGridGeo.rotateX(-Math.PI / 2);
+  const ggPos = galGridGeo.attributes.position;
+  for (let i = 0; i < ggPos.count; i++) {
+    const x = ggPos.getX(i), z = ggPos.getZ(i);
+    ggPos.setY(i, -260 / (1 + Math.pow(Math.hypot(x, z) / 160, 1.35)));
   }
+  const galGrid = new THREE.Mesh(
+    galGridGeo,
+    new THREE.MeshBasicMaterial({ color: 0xf59e0b, wireframe: true, transparent: true, opacity: 0.20 })
+  );
+  galGrid.position.y = -45; galGrid.visible = false;
+  galaxyGroup.add(galGrid);
+
+  let gridOn = false;
+  GX.toggleGrid = () => {
+    gridOn = !gridOn;
+    solarGrid.visible = gridOn;
+    galGrid.visible = gridOn;
+    return gridOn;
+  };
+
+  const pWorld = new THREE.Vector3();
+  const sPos = solarGridGeo.attributes.position;
+  GX.hooks.push(() => {
+    if (gridOn && GX.getState().activeZone === "solar") {
+      const pList = planets.map((p) => {
+        p.group.getWorldPosition(pWorld);
+        return [pWorld.x, pWorld.z, (p.mesh.geometry?.parameters?.radius || 2) * 1.35];
+      });
+      for (let i = 0; i < sPos.count; i++) {
+        const x = sPos.getX(i), z = sPos.getZ(i);
+        let y = -30 / (1 + Math.pow(Math.hypot(x, z) / 14, 1.4));
+        for (let k = 0; k < pList.length; k++) {
+          const d = Math.hypot(x - pList[k][0], z - pList[k][1]);
+          if (d < 20) y -= (pList[k][2] * 1.1) / (1 + (d * d) / 14);
+        }
+        sPos.setY(i, y);
+      }
+      sPos.needsUpdate = true;
+    }
+  });
 
   // ---- Per-Frame Sun & Ray-Traced Black Hole Uniforms ----
   const tmpCam = new THREE.Vector3();

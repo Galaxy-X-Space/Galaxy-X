@@ -4,7 +4,90 @@
 });
 
 waitGX().then((GX) => {
-  const { THREE, camera, controls, planets, galaxyGroup, catalog, selectObject } = GX;
+  const { THREE, planets, galaxyGroup, catalog, selectObject } = GX;
+
+  // Dedicated high-contrast CSS for the mobile Time Control bar (never clobbered by .btn!)
+  const style = document.createElement("style");
+  style.textContent = `
+    #gx-sim-bar {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(108px + env(safe-area-inset-bottom));
+      z-index: 9755;
+      width: min(444px, calc(100vw - 16px));
+      padding: 6px 8px;
+      border-radius: 16px;
+      background: rgba(6, 13, 28, 0.94);
+      border: 1px solid rgba(125, 211, 252, 0.30);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.68);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #gx-sim-bar.gx-sim-hidden { display: none !important; }
+    .gx-sim-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .gx-tbtn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.78);
+      color: #f1f5f9 !important;
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      line-height: 1.15;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+    .gx-tbtn:active { transform: scale(0.95); }
+    .gx-tbtn.active {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      border-color: #7dd3fc;
+      color: #ffffff !important;
+      box-shadow: 0 0 12px rgba(14, 165, 233, 0.45);
+    }
+    .gx-tbtn.live-active {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: #6ee7b7;
+      color: #021a10 !important;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.55);
+    }
+    .gx-sim-speeds {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .gx-sim-bot {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .gx-tdate {
+      flex: 0 0 auto;
+      min-width: 78px;
+      font-size: 0.70rem;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #bae6fd;
+      letter-spacing: 0.02em;
+    }
+    .gx-tdate.is-live { color: #34d399; }
+    #simScrub {
+      flex: 1;
+      height: 5px;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+  `;
+  document.head.appendChild(style);
 
   const ORB = {
     Mercury: { L0: 252.25, P: 87.969 },
@@ -23,6 +106,7 @@ waitGX().then((GX) => {
   let daysPerSec = 0;
   let isLiveRealTime = false;
   let ephemerisMode = false;
+  let simBarUserVisible = false; // Clean by default! Toggle anytime with the "Time" pill!
   GX.overridePlanetAngles = false;
 
   function applyOrbitalPositions() {
@@ -43,20 +127,31 @@ waitGX().then((GX) => {
     });
   }
 
-  // Compact Mobile Time Bar floating safely above the new Dark-Glass Bottom Dock
   const simBar = document.createElement("div");
   simBar.id = "gx-sim-bar";
-  simBar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(102px + env(safe-area-inset-bottom));z-index:9725;display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;background:rgba(7,15,32,0.88);border:1px solid rgba(125,211,252,0.26);font-size:0.66rem;flex-wrap:nowrap;overflow-x:auto;max-width:calc(100vw - 16px);scrollbar-width:none;";
+  simBar.classList.add("gx-sim-hidden");
   simBar.innerHTML = `
-    <button id="simModeBtn" class="btn btn-primary" type="button" style="padding:2px 7px;font-size:0.64rem;white-space:nowrap;">✨ Showcase</button>
-    <span id="simDate" style="font-weight:700;min-width:74px;text-align:center;white-space:nowrap;"></span>
-    <button id="btnLiveTime" class="btn" data-spd="live" type="button" style="padding:2px 7px;font-size:0.64rem;white-space:nowrap;">● Live</button>
-    <button class="btn" data-spd="1" type="button" style="padding:2px 6px;font-size:0.64rem;">1d/s</button>
-    <button class="btn" data-spd="30" type="button" style="padding:2px 6px;font-size:0.64rem;">1mo/s</button>
-    <button class="btn" data-spd="365" type="button" style="padding:2px 6px;font-size:0.64rem;">1yr/s</button>
-    <input id="simScrub" type="range" min="-3650" max="3650" value="0" style="width:62px;accent-color:#38bdf8;" title="Scrub date" />
+    <div class="gx-sim-top">
+      <button id="simModeBtn" class="gx-tbtn active" type="button">Showcase</button>
+      <div class="gx-sim-speeds">
+        <button id="btnLiveTime" class="gx-tbtn" data-spd="live" type="button">● Live</button>
+        <button class="gx-tbtn" data-spd="1" type="button">1d/s</button>
+        <button class="gx-tbtn" data-spd="30" type="button">1m/s</button>
+        <button class="gx-tbtn" data-spd="365" type="button">1y/s</button>
+      </div>
+    </div>
+    <div class="gx-sim-bot">
+      <span id="simDate" class="gx-tdate">Jan 1, 27</span>
+      <input id="simScrub" type="range" min="-3650" max="3650" value="0" aria-label="Scrub orbital date" />
+    </div>
   `;
   document.body.appendChild(simBar);
+
+  GX.toggleTimeBar = (forceState) => {
+    simBarUserVisible = typeof forceState === "boolean" ? forceState : !simBarUserVisible;
+    simBar.classList.toggle("gx-sim-hidden", !simBarUserVisible);
+    return simBarUserVisible;
+  };
 
   const simModeBtn = simBar.querySelector("#simModeBtn");
   const simDate = simBar.querySelector("#simDate");
@@ -65,10 +160,7 @@ waitGX().then((GX) => {
 
   function clearSpeedHighlights() {
     simBar.querySelectorAll("button[data-spd]").forEach((x) => {
-      x.classList.remove("btn-primary");
-      x.style.background = "";
-      x.style.color = "";
-      x.style.borderColor = "";
+      x.classList.remove("active", "live-active");
     });
   }
 
@@ -79,18 +171,18 @@ waitGX().then((GX) => {
       const hh = String(d.getUTCHours()).padStart(2, "0");
       const mm = String(d.getUTCMinutes()).padStart(2, "0");
       simDate.textContent = `${hh}:${mm} UTC`;
-      simDate.style.color = "#34d399";
+      simDate.classList.add("is-live");
     } else {
       simDate.textContent = dateStr;
-      simDate.style.color = "";
+      simDate.classList.remove("is-live");
     }
   }
 
   function setEphemerisMode(on) {
     ephemerisMode = Boolean(on);
     GX.overridePlanetAngles = ephemerisMode;
-    simModeBtn.textContent = ephemerisMode ? "📅 Real" : "✨ Showcase";
-    simModeBtn.classList.toggle("btn-primary", !ephemerisMode);
+    simModeBtn.textContent = ephemerisMode ? "Real Orbits" : "Showcase";
+    simModeBtn.classList.toggle("active", !ephemerisMode);
     if (ephemerisMode) {
       applyOrbitalPositions();
     } else {
@@ -107,10 +199,7 @@ waitGX().then((GX) => {
     daysPerSec = 0;
     simScrub.value = "0";
     clearSpeedHighlights();
-    btnLiveTime.classList.add("btn-primary");
-    btnLiveTime.style.background = "#10b981";
-    btnLiveTime.style.color = "#03150e";
-    btnLiveTime.style.borderColor = "#34d399";
+    btnLiveTime.classList.add("live-active");
     if (typeof GX.setPaused === "function" && GX.getState().paused) GX.setPaused(false);
     setEphemerisMode(true);
     applyOrbitalPositions();
@@ -134,7 +223,7 @@ waitGX().then((GX) => {
     isLiveRealTime = false;
     daysPerSec = parseFloat(b.dataset.spd);
     clearSpeedHighlights();
-    b.classList.add("btn-primary");
+    b.classList.add("active");
     if (typeof GX.setPaused === "function" && GX.getState().paused) GX.setPaused(false);
     setEphemerisMode(true);
     updateDateUI();
@@ -150,14 +239,7 @@ waitGX().then((GX) => {
     updateDateUI();
   });
 
-  // Top Controls: Size Comparator & Constellation Lines
-  const topControls = document.querySelector(".controls");
-  const btnCompare = document.createElement("button");
-  btnCompare.type = "button"; btnCompare.className = "btn"; btnCompare.textContent = "📏 Compare";
-  const btnConst = document.createElement("button");
-  btnConst.type = "button"; btnConst.className = "btn"; btnConst.textContent = "✨ Lines";
-  topControls?.append(btnCompare, btnConst);
-
+  // Constellation Lines + Size Comparator (exposed cleanly via GX for our Tools sheet!)
   const findPos = (substr) => {
     const item = catalog.find((c) => c.zone === "galaxy" && c.name.toLowerCase().includes(substr));
     if (!item) return null;
@@ -179,11 +261,11 @@ waitGX().then((GX) => {
   });
   galaxyGroup.add(constGroup);
   let constOn = false;
-  btnConst.addEventListener("click", () => {
+  GX.toggleConstellations = () => {
     constOn = !constOn;
     constGroup.visible = constOn;
-    btnConst.classList.toggle("btn-primary", constOn);
-  });
+    return constOn;
+  };
 
   const COMP_DATA = [
     { name: "Moon", km: 3474, col: "#b8b4ad" },
@@ -198,21 +280,21 @@ waitGX().then((GX) => {
     { name: "Milky Way", km: 9.46e17, col: "#60a5fa" }
   ];
   const modal = document.createElement("div");
-  modal.style.cssText = "position:fixed;inset:0;z-index:9820;display:none;align-items:center;justify-content:center;background:rgba(2,6,16,0.82);padding:14px;";
+  modal.style.cssText = "position:fixed;inset:0;z-index:9860;display:none;align-items:center;justify-content:center;background:rgba(2,6,16,0.84);padding:14px;";
   const opts = COMP_DATA.map((d, i) => `<option value="${i}">${d.name}</option>`).join("");
   modal.innerHTML = `
-    <div style="width:min(460px,100%);background:#0b1324;border:1px solid rgba(56,189,248,0.35);border-radius:18px;padding:16px;color:#e2e8f0;">
+    <div style="width:min(440px,100%);background:#0b1324;border:1px solid rgba(56,189,248,0.4);border-radius:18px;padding:16px;color:#f1f5f9;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <strong>📏 Size Comparator</strong>
-        <button id="cmpClose" class="close-btn" type="button">×</button>
+        <strong>Size Comparator</strong>
+        <button id="cmpClose" type="button" style="width:28px;height:28px;border-radius:50%;border:1px solid rgba(148,163,184,0.35);background:rgba(30,41,59,0.85);color:#fff;font-size:1.1rem;cursor:pointer;">×</button>
       </div>
       <div style="display:flex;gap:8px;margin-bottom:10px;">
-        <select id="cmpA" style="flex:1;padding:6px;border-radius:8px;background:#152238;color:#fff;border:1px solid rgba(148,163,184,0.3);">${opts}</select>
+        <select id="cmpA" style="flex:1;padding:7px;border-radius:8px;background:#152238;color:#fff;border:1px solid rgba(148,163,184,0.3);">${opts}</select>
         <span style="align-self:center;font-weight:700;">vs</span>
-        <select id="cmpB" style="flex:1;padding:6px;border-radius:8px;background:#152238;color:#fff;border:1px solid rgba(148,163,184,0.3);">${opts}</select>
+        <select id="cmpB" style="flex:1;padding:7px;border-radius:8px;background:#152238;color:#fff;border:1px solid rgba(148,163,184,0.3);">${opts}</select>
       </div>
       <canvas id="cmpCanvas" width="440" height="200" style="width:100%;height:auto;border-radius:12px;background:#030712;"></canvas>
-      <div id="cmpText" style="margin-top:8px;font-size:0.80rem;line-height:1.45;text-align:center;"></div>
+      <div id="cmpText" style="margin-top:8px;font-size:0.82rem;line-height:1.45;text-align:center;color:#bae6fd;"></div>
     </div>
   `;
   document.body.appendChild(modal);
@@ -243,7 +325,7 @@ waitGX().then((GX) => {
     const big = a.km >= b.km ? a.name : b.name, small = a.km >= b.km ? b.name : a.name;
     cmpText.textContent = `${big} is ~${ratio >= 1000 ? ratio.toExponential(1) : ratio.toFixed(1)}× wider than ${small}.`;
   }
-  btnCompare.addEventListener("click", () => { modal.style.display = "flex"; drawCompare(); });
+  GX.openSizeComparator = () => { modal.style.display = "flex"; drawCompare(); };
   modal.querySelector("#cmpClose").addEventListener("click", () => { modal.style.display = "none"; });
   cmpA.addEventListener("change", drawCompare); cmpB.addEventListener("change", drawCompare);
 
@@ -268,6 +350,10 @@ waitGX().then((GX) => {
       lastClockDraw = now;
       updateDateUI();
     }
-    simBar.style.display = GX.getState().activeZone === "solar" ? "flex" : "none";
+    if (GX.getState().activeZone !== "solar") {
+      simBar.classList.add("gx-sim-hidden");
+    } else if (simBarUserVisible) {
+      simBar.classList.remove("gx-sim-hidden");
+    }
   });
 });

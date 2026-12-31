@@ -21,6 +21,7 @@ html, body {
   height: 100%;
   z-index: 0;
   pointer-events: none;
+  transition: opacity 0.35s ease;
 }
 
 #earthMap {
@@ -32,48 +33,58 @@ html, body {
   background: transparent;
 }
 
-/* Keep MapLibre canvas transparent so twinkling space stars show around the 3D globe */
 .maplibregl-canvas-container,
 .maplibregl-canvas {
   background: transparent !important;
 }
 
 .maplibregl-ctrl-attrib {
-  background: rgba(2, 6, 16, 0.55) !important;
+  background: rgba(2, 6, 16, 0.58) !important;
   color: rgba(203, 213, 225, 0.72) !important;
   font-size: 9px !important;
   padding: 1px 6px !important;
   border-radius: 6px !important;
-  margin-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+  margin-bottom: calc(82px + env(safe-area-inset-bottom)) !important;
 }
 
 .maplibregl-ctrl-attrib a {
   color: rgba(147, 197, 253, 0.8) !important;
 }
 
-/* Notice banner if offline / CSP blocked */
-.ge-notice {
+/* Smooth Toast Feedback */
+.ge-toast {
   position: fixed;
-  top: 76px;
+  top: calc(64px + env(safe-area-inset-top));
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-50%) translateY(-8px);
   z-index: 50;
-  width: min(440px, calc(100vw - 24px));
-  padding: 12px 14px;
-  border-radius: 14px;
+  max-width: min(360px, calc(100vw - 28px));
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(9, 17, 34, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  color: #e0f2fe;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.ge-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.ge-toast.error {
   background: rgba(127, 29, 29, 0.94);
-  border: 1px solid rgba(248, 113, 113, 0.7);
+  border-color: rgba(248, 113, 113, 0.72);
   color: #fef2f2;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  display: none;
 }
 
-.ge-notice.show {
-  display: block;
-}
-
-/* Floating Google Earth Top Search Bar */
+/* Floating Top Search Bar (Lightweight GPU surface — no heavy blur jank!) */
 .ge-topbar {
   position: fixed;
   top: max(12px, env(safe-area-inset-top));
@@ -92,8 +103,8 @@ html, body {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: rgba(15, 23, 42, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  background: rgba(12, 20, 36, 0.90);
   color: #f8fafc;
   text-decoration: none;
   display: inline-flex;
@@ -102,17 +113,18 @@ html, body {
   font-size: 1.5rem;
   line-height: 1;
   cursor: pointer;
-  backdrop-filter: blur(12px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
-.ge-live-dot {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #10b981;
-  box-shadow: 0 0 10px #34d399;
+.ge-lucky-btn {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.92), rgba(37, 99, 235, 0.92));
+  border-color: rgba(125, 211, 252, 0.65);
+  color: #ffffff;
+}
+
+.ge-lucky-btn svg {
+  width: 20px;
+  height: 20px;
 }
 
 .ge-search-wrap {
@@ -124,10 +136,9 @@ html, body {
   height: 42px;
   padding: 0 12px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.88);
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  background: rgba(12, 20, 36, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
 .ge-search-ico {
@@ -172,13 +183,13 @@ html, body {
   left: 0;
   right: 0;
   z-index: 40;
-  background: rgba(9, 15, 30, 0.96);
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(9, 15, 30, 0.97);
+  border: 1px solid rgba(56, 189, 248, 0.38);
   border-radius: 16px;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
   overflow: hidden;
   display: none;
-  max-height: 280px;
+  max-height: 270px;
   overflow-y: auto;
 }
 
@@ -220,12 +231,12 @@ html, body {
   font-size: 0.74rem;
 }
 
-/* Right Floating Tool Stack (Google Earth Style) */
+/* Right Floating Tool Stack */
 .ge-side-tools {
   position: fixed;
   right: max(12px, env(safe-area-inset-right));
   top: 50%;
-  transform: translateY(-52%);
+  transform: translateY(-54%);
   z-index: 22;
   display: flex;
   flex-direction: column;
@@ -236,8 +247,8 @@ html, body {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: rgba(15, 23, 42, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  background: rgba(12, 20, 36, 0.88);
   color: #e2e8f0;
   font-size: 0.78rem;
   font-weight: 800;
@@ -245,8 +256,12 @@ html, body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  backdrop-filter: blur(12px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.ge-tool-btn:active {
+  transform: scale(0.92);
 }
 
 .ge-tool-btn svg {
@@ -260,7 +275,19 @@ html, body {
   color: #ffffff;
 }
 
-/* Distance Ruler Bar */
+.ge-tool-btn.locating {
+  border-color: #38bdf8;
+  color: #38bdf8;
+  animation: gePulseRing 1s ease-in-out infinite;
+}
+
+@keyframes gePulseRing {
+  0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.72); }
+  70% { box-shadow: 0 0 0 12px rgba(56, 189, 248, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+}
+
+/* Distance Ruler Banner */
 .ge-measure-bar {
   position: fixed;
   top: calc(64px + env(safe-area-inset-top));
@@ -270,7 +297,7 @@ html, body {
   width: min(400px, calc(100vw - 24px));
   padding: 9px 12px;
   border-radius: 14px;
-  background: rgba(9, 17, 34, 0.94);
+  background: rgba(9, 17, 34, 0.95);
   border: 1px solid rgba(52, 211, 153, 0.55);
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
   display: none;
@@ -320,31 +347,96 @@ html, body {
   color: #ffffff;
 }
 
-/* Camera Drawer & Layers Bottom Sheet */
-.ge-drawer, .ge-sheet {
+/* Floating 3D Landmark Discovery Card */
+.ge-place-card {
   position: fixed;
   left: 50%;
+  bottom: calc(90px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  z-index: 35;
-  width: min(430px, calc(100vw - 24px));
+  z-index: 26;
+  width: min(390px, calc(100vw - 24px));
   padding: 12px 14px;
-  border-radius: 18px;
-  background: rgba(8, 15, 30, 0.95);
+  border-radius: 16px;
+  background: rgba(8, 15, 30, 0.92);
   border: 1px solid rgba(56, 189, 248, 0.38);
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78);
-  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
   display: none;
 }
 
-.ge-drawer {
-  top: calc(64px + env(safe-area-inset-top));
+.ge-place-card.open {
+  display: block;
 }
 
+.ge-pc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+
+.ge-pc-kicker {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #38bdf8;
+  text-transform: uppercase;
+}
+
+.ge-pc-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin-top: 1px;
+}
+
+.ge-pc-desc {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #cbd5e1;
+  margin-bottom: 10px;
+}
+
+.ge-pc-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ge-pc-btn {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.85);
+  color: #e2e8f0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ge-pc-primary {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+/* Layers Sheet */
 .ge-sheet {
-  bottom: calc(92px + env(safe-area-inset-bottom));
+  position: fixed;
+  left: 50%;
+  bottom: calc(90px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 35;
+  width: min(420px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(8, 15, 30, 0.96);
+  border: 1px solid rgba(56, 189, 248, 0.40);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78);
+  display: none;
 }
 
-.ge-drawer.open, .ge-sheet.open {
+.ge-sheet.open {
   display: block;
 }
 
@@ -356,9 +448,6 @@ html, body {
 }
 
 .ge-drawer-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -376,45 +465,6 @@ html, body {
   cursor: pointer;
 }
 
-.ge-tabs {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-
-.ge-tab {
-  flex: 1;
-  padding: 7px 8px;
-  border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  background: rgba(15, 23, 42, 0.85);
-  color: #cbd5e1;
-  font-size: 0.73rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.ge-tab.active {
-  background: #0284c7;
-  border-color: #38bdf8;
-  color: #ffffff;
-}
-
-.ge-video-box {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border-radius: 10px;
-  overflow: hidden;
-  background: #020617;
-  border: 1px solid rgba(56, 189, 248, 0.25);
-}
-
-.ge-video-box iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
 .ge-style-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -426,7 +476,7 @@ html, body {
   padding: 10px 8px;
   border-radius: 12px;
   border: 1px solid rgba(148, 163, 184, 0.24);
-  background: rgba(15, 23, 42, 0.82);
+  background: rgba(15, 23, 42, 0.85);
   color: #e2e8f0;
   display: flex;
   flex-direction: column;
@@ -435,17 +485,11 @@ html, body {
   cursor: pointer;
 }
 
-.ge-style-card strong {
-  font-size: 0.8rem;
-}
-
-.ge-style-card span {
-  font-size: 0.65rem;
-  color: #94a3b8;
-}
+.ge-style-card strong { font-size: 0.8rem; }
+.ge-style-card span { font-size: 0.65rem; color: #94a3b8; }
 
 .ge-style-card.active {
-  background: rgba(2, 132, 199, 0.34);
+  background: rgba(2, 132, 199, 0.36);
   border-color: #38bdf8;
   color: #ffffff;
 }
@@ -460,7 +504,7 @@ html, body {
   padding: 9px 10px;
   border-radius: 10px;
   border: 1px solid rgba(148, 163, 184, 0.24);
-  background: rgba(15, 23, 42, 0.82);
+  background: rgba(15, 23, 42, 0.85);
   color: #cbd5e1;
   font-size: 0.76rem;
   font-weight: 600;
@@ -470,7 +514,7 @@ html, body {
 }
 
 .ge-chip.active {
-  background: rgba(2, 132, 199, 0.32);
+  background: rgba(2, 132, 199, 0.34);
   border-color: #38bdf8;
   color: #ffffff;
 }
@@ -481,7 +525,7 @@ html, body {
   color: #e0e7ff;
 }
 
-/* Bottom Voyager Presets & Google Earth Coordinate Bar */
+/* Bottom Voyager Presets & Live Coordinate Bar */
 .ge-bottom {
   position: fixed;
   left: 0;
@@ -489,7 +533,7 @@ html, body {
   bottom: 0;
   z-index: 20;
   padding: 6px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-  background: linear-gradient(0deg, rgba(1, 3, 8, 0.90) 0%, rgba(1, 3, 8, 0.50) 70%, rgba(1, 3, 8, 0) 100%);
+  background: linear-gradient(0deg, rgba(1, 3, 8, 0.90) 0%, rgba(1, 3, 8, 0.45) 72%, rgba(1, 3, 8, 0) 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -503,24 +547,21 @@ html, body {
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  padding: 2px 2px;
+  padding: 2px;
 }
 
-.ge-voyager-strip::-webkit-scrollbar {
-  display: none;
-}
+.ge-voyager-strip::-webkit-scrollbar { display: none; }
 
 .ge-pill {
   flex: 0 0 auto;
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid rgba(148, 163, 184, 0.26);
-  background: rgba(15, 23, 42, 0.80);
+  background: rgba(12, 20, 36, 0.86);
   color: #e2e8f0;
   font-size: 0.74rem;
   font-weight: 600;
   cursor: pointer;
-  backdrop-filter: blur(8px);
 }
 
 .ge-pill.active {
@@ -537,7 +578,7 @@ html, body {
   width: min(560px, 100%);
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(7, 13, 26, 0.78);
+  background: rgba(7, 13, 26, 0.84);
   border: 1px solid rgba(148, 163, 184, 0.20);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.68rem;
@@ -549,24 +590,50 @@ html, body {
   font-weight: 700;
 }
 
-/* Pulsing Live ISS Marker on the 3D Satellite Globe */
-.ge-iss-marker {
-  width: 24px;
-  height: 24px;
+/* Pulsing Google-Style Blue GPS Location Dot */
+.ge-gps-dot {
+  position: relative;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: rgba(16, 185, 129, 0.26);
+  background: #2563eb;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 12px rgba(37, 99, 235, 0.9);
+}
+
+.ge-gps-dot::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  background: rgba(56, 189, 248, 0.28);
+  border: 1.5px solid rgba(56, 189, 248, 0.65);
+  animation: geGpsHalo 2s ease-out infinite;
+}
+
+@keyframes geGpsHalo {
+  0% { transform: scale(0.65); opacity: 0.9; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+/* Pulsing Live ISS Marker */
+.ge-iss-marker {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.28);
   border: 2px solid #34d399;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 16px rgba(52, 211, 153, 0.85);
+  box-shadow: 0 0 14px rgba(52, 211, 153, 0.85);
   cursor: pointer;
 }
 
 .ge-iss-marker::after {
   content: "";
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: #ffffff;
 }

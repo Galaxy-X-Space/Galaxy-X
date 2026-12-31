@@ -124,6 +124,7 @@ app.use(
           'https://s3.amazonaws.com',
           'https://tile.openstreetmap.org',
           'https://nominatim.openstreetmap.org',
+          'https://tiles.openfreemap.org',
           'https://api.wheretheiss.at',
           'https://images-api.nasa.gov',
           'https://science.nasa.gov',

@@ -11,8 +11,10 @@ function getInlineScriptHashes() {
   const candidates = [
     path.join(__dirname, 'public', 'index.html'),
     path.join(__dirname, 'public', 'sky.html'),
+    path.join(__dirname, 'public', 'earth.html'),
     path.join(__dirname, 'mobile', 'index.html'),
-    path.join(__dirname, 'mobile', 'sky.html')
+    path.join(__dirname, 'mobile', 'sky.html'),
+    path.join(__dirname, 'mobile', 'earth.html')
   ];
   const hashes = new Set();
   const inlineScriptRe = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
@@ -97,13 +99,31 @@ app.use(
       reportOnly: false,
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", 'https://cdn.jsdelivr.net', ...inlineScriptHashes],
-        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        scriptSrc: [
+          "'self'",
+          'https://cdn.jsdelivr.net',
+          'https://unpkg.com',
+          'blob:',
+          ...inlineScriptHashes
+        ],
+        workerSrc: ["'self'", 'blob:'],
+        childSrc: ["'self'", 'blob:'],
+        styleSrc: [
+          "'self'",
+          "'unsafe-inline'",
+          'https://fonts.googleapis.com',
+          'https://unpkg.com'
+        ],
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
         connectSrc: [
           "'self'",
           'https://cdn.jsdelivr.net',
+          'https://unpkg.com',
+          'https://server.arcgisonline.com',
+          'https://s3.amazonaws.com',
+          'https://tile.openstreetmap.org',
+          'https://nominatim.openstreetmap.org',
           'https://api.wheretheiss.at',
           'https://images-api.nasa.gov',
           'https://science.nasa.gov',
@@ -489,8 +509,8 @@ app.post('/api/ask', async (req, res) => {
       mode === 'pro'
         ? 'Answer in 3-5 clear, technically precise sentences. Today is late December 2026; use past tense for completed 2026 missions such as Artemis II.'
         : mode === 'student'
-        ? 'Answer in 3-5 clear high-school level sentences explaining the key physics or engineering. Today is late December 2026; use past tense for completed 2026 missions such as Artemis II.'
-        : 'Answer in 3-4 simple, accurate, kid-friendly sentences. Today is late December 2026; use past tense for completed 2026 missions such as Artemis II.';
+          ? 'Answer in 3-5 clear high-school level sentences explaining the key physics or engineering. Today is late December 2026; use past tense for completed 2026 missions such as Artemis II.'
+          : 'Answer in 3-4 simple, accurate, kid-friendly sentences. Today is late December 2026; use past tense for completed 2026 missions such as Artemis II.';
     const contextBlock = knowledgeContext
       ? `\nVerified Galaxy X reference notes:\n${knowledgeContext}\n`
       : '';
